@@ -1,0 +1,58 @@
+<!-- Top brand/contact row -->
+<div class="bg-white text-gray-600 text-xs md:text-sm border-b">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a routerLink="/products" class="flex items-center gap-3 shrink-0">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center font-black tracking-wide ring-2 ring-orange-200 shadow-sm">
+        <span class="text-sm">TS</span>
+      </div>
+      <span class="font-semibold text-xl tracking-tight text-gray-900">Taweh Shops</span>
+    </a>
+    <div class="hidden md:flex items-center gap-6">
+      <span class="text-gray-500">info@example.com</span>
+      <span class="text-gray-500">+233 000 000 000</span>
+      <span class="text-gray-500">Open 9:00 - 18:00</span>
+    </div>
+    <div class="flex items-center gap-3">
+      @if (user$ | async; as user) {
+        <span class="text-sm text-gray-700 hidden sm:inline">Hi, {{ user.name }}</span>
+        <button (click)="logout()" class="text-xs px-3 py-1.5 rounded-full border hover:bg-gray-50">Logout</button>
+      } @else {
+        <a routerLink="/login" class="text-xs px-3 py-1.5 rounded-full border hover:bg-gray-50">Login</a>
+        <a routerLink="/register" class="text-xs px-3 py-1.5 rounded-full bg-orange-500 text-white hover:bg-orange-600">Sign Up</a>
+      }
+      <a routerLink="/cart" class="relative hover:text-orange-600 flex items-center">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm9 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-12.75-9h16.318c.958 0 1.636.93 1.37 1.853l-1.2 4.2a2.25 2.25 0 0 1-2.16 1.647H8.214a2.25 2.25 0 0 1-2.16-1.647L4.106 5.272M7.5 14.25h11.318" />
+        </svg>
+        @if (cartCount$ | async; as ct) {
+          <span class="absolute -top-1 -right-2 text-xs bg-orange-600 text-white rounded-full w-5 h-5 flex items-center justify-center">{{ ct }}</span>
+        }
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Categories/search row -->
+<header class="bg-white">
+  <div class="max-w-7xl mx-auto px-4 py-4 grid md:grid-cols-3 items-center gap-4">
+    <nav class="hidden md:flex items-center gap-6 text-gray-700">
+      <a routerLink="/products" class="hover:text-gray-900">Sofas</a>
+      <a routerLink="/products" class="hover:text-gray-900">Chairs</a>
+      <a routerLink="/products" class="hover:text-gray-900">Tables</a>
+      <a routerLink="/products" class="hover:text-gray-900">Storage</a>
+      <a routerLink="/products" class="hover:text-gray-900">Lighting</a>
+    </nav>
+    <div class="md:col-span-1">
+      <label class="relative block">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path fill-rule="evenodd" d="M10.5 3.75a6.75 6.75 0 1 0 4.243 11.93l3.788 3.789a.75.75 0 1 0 1.06-1.06l-3.789-3.789A6.75 6.75 0 0 0 10.5 3.75Zm-5.25 6.75a5.25 5.25 0 1 1 10.5 0 5.25 5.25 0 0 1-10.5 0Z" clip-rule="evenodd"/></svg>
+        </span>
+        <input [(ngModel)]="q" (keyup.enter)="onSearch()" type="text" placeholder="Search products" class="w-full border rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+      </label>
+    </div>
+    <div class="flex items-center justify-end gap-3">
+      <a routerLink="/sale" class="px-4 py-2 rounded-full bg-orange-500 text-white hover:bg-orange-600">Sale</a>
+      <a routerLink="/about" class="px-4 py-2 rounded-full border hover:bg-gray-50">About</a>
+    </div>
+  </div>
+</header>

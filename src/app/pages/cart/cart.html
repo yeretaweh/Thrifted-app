@@ -1,0 +1,40 @@
+<section class="max-w-4xl mx-auto px-4 py-10">
+	<h1 class="text-2xl font-semibold mb-6">Your Cart</h1>
+	@if (cart$ | async; as items) {
+		@if (items.length) {
+			<div class="space-y-4">
+				@for (it of items; track it.id) {
+				<div class="flex items-center gap-4 border rounded p-3">
+					<div class="w-20 h-20 bg-gray-100 flex items-center justify-center">
+						<img [src]="it.image" [alt]="it.title" class="w-16 h-16 object-contain" />
+					</div>
+					<div class="flex-1">
+						<div class="font-semibold">{{ it.title }}</div>
+						<div class="text-sm text-gray-500">GH₵{{ it.price }}</div>
+					</div>
+					<div class="flex items-center gap-2">
+						<button (click)="changeQty(it.id, it.qty - 1)" class="px-2 py-1 border rounded">-</button>
+						<div class="w-8 text-center">{{ it.qty }}</div>
+						<button (click)="changeQty(it.id, it.qty + 1)" class="px-2 py-1 border rounded">+</button>
+					</div>
+					<div class="w-24 text-right font-semibold">GH₵{{ (it.price * it.qty) | number:'1.2-2' }}</div>
+					<button (click)="remove(it.id)" class="text-sm px-3 py-1 border rounded">Remove</button>
+				</div>
+				}
+			</div>
+
+			<!-- Subtotal -->
+			<div class="mt-6 flex items-center justify-between">
+				<div class="text-lg font-semibold">Subtotal</div>
+				<div class="text-xl font-bold">GH₵{{ total(items) }}</div>
+			</div>
+
+			<div class="mt-6 flex items-center justify-between">
+				<div class="text-lg font-semibold">Total</div>
+				<div class="text-xl font-bold">GH₵{{ total(items) }}</div>
+			</div>
+		} @else {
+			<div class="text-gray-600">Your cart is empty. Go add some products!</div>
+		}
+	}
+</section>

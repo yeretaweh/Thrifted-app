@@ -57,3 +57,26 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Images / Assets
+
+- Place static images in the `public/images` folder (it is automatically served by the dev server).
+- Reference images in templates like: `<img src="/images/my-photo.png" alt="...">`.
+- When binding dynamically in components use `[src]="product.image"` where `product.image` contains the root path (for example `/images/dress.svg`).
+
+Example (in a product list template):
+
+```html
+<img [src]="product.image" alt="{{ product.title }}" class="w-32 h-32 object-contain" />
+```
+
+This project uses the `public` folder as the asset input (see `angular.json`).
+
+Manual verification:
+
+- Run `ng serve`.
+- Open `http://localhost:4200/` and go to `Products`.
+- Click `Add` on a product to add it to cart.
+- Open `Cart` to see items, change quantities with `+` / `-`, and remove items.
+- The header shows a badge with the cart count.
+

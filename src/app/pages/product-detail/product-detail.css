@@ -1,0 +1,4 @@
+/* Basic spacing; extend as needed */
+:host {
+  display: block;
+}

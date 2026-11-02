@@ -1,0 +1,29 @@
+<section class="min-h-[70vh] flex items-center justify-center bg-white px-4">
+  <div class="w-full max-w-md border rounded-lg p-6 shadow-sm">
+    <h1 class="text-2xl font-semibold mb-1">Welcome back</h1>
+    <p class="text-gray-600 mb-6">Login to continue shopping at <span class="font-semibold">Taweh Shops</span></p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Email</label>
+        <input formControlName="email" type="email" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="you@example.com" />
+        <div class="text-xs text-red-600 mt-1" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">Valid email is required</div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">Password</label>
+        <input formControlName="password" type="password" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="••••••••" />
+        <div class="text-xs text-red-600 mt-1" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">Password must be at least 6 characters</div>
+      </div>
+
+      <button type="submit" [disabled]="loading" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700 disabled:opacity-50">Login</button>
+
+      <div class="text-sm text-red-600" *ngIf="error">{{ error }}</div>
+    </form>
+
+    <div class="text-sm text-gray-600 mt-4">
+      Don't have an account?
+      <a routerLink="/register" class="text-emerald-700 hover:underline">Create one</a>
+    </div>
+  </div>
+</section>
