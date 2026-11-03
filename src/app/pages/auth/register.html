@@ -1,40 +1,124 @@
-<section class="min-h-[70vh] flex items-center justify-center bg-white px-4">
-  <div class="w-full max-w-md border rounded-lg p-6 shadow-sm">
-    <h1 class="text-2xl font-semibold mb-1">Create your account</h1>
-    <p class="text-gray-600 mb-6">Join <span class="font-semibold">Taweh Shops</span> and start shopping</p>
+<section class="container-page grid min-h-[75vh] items-center gap-12 py-12 lg:grid-cols-2">
+  <div class="mx-auto w-full max-w-md lg:order-2">
+    <h1 class="heading-display text-5xl">Create account</h1>
+    <p class="mt-2 text-neutral-600">Already a member? <a routerLink="/login" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null" class="font-semibold text-ink underline underline-offset-4">Sign in</a></p>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
-      <div>
-        <label class="block text-sm font-medium mb-1">Name</label>
-        <input formControlName="name" type="text" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Your name" />
-        <div class="text-xs text-red-600 mt-1" *ngIf="form.get('name')?.touched && form.get('name')?.invalid">Name is required</div>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium mb-1">Email</label>
-        <input formControlName="email" type="email" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="you@example.com" />
-        <div class="text-xs text-red-600 mt-1" *ngIf="form.get('email')?.touched && form.get('email')?.invalid">Valid email is required</div>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium mb-1">Password</label>
-        <input formControlName="password" type="password" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="••••••••" />
-        <div class="text-xs text-red-600 mt-1" *ngIf="form.get('password')?.touched && form.get('password')?.invalid">At least 6 characters</div>
-      </div>
-
-      <div>
-        <label class="block text-sm font-medium mb-1">Confirm Password</label>
-        <input formControlName="confirm" type="password" class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="••••••••" />
-      </div>
-
-      <button type="submit" [disabled]="loading" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700 disabled:opacity-50">Create account</button>
-
-      <div class="text-sm text-red-600" *ngIf="error">{{ error }}</div>
-    </form>
-
-    <div class="text-sm text-gray-600 mt-4">
-      Already have an account?
-      <a routerLink="/login" class="text-emerald-700 hover:underline">Login</a>
+    <div class="mt-8 grid grid-cols-2 gap-2 rounded-2xl bg-neutral-100 p-1.5" role="radiogroup" aria-label="Account type">
+      @for (r of [{ id: 'buyer', title: 'I want to shop', icon: 'bag' }, { id: 'seller', title: 'I want to sell', icon: 'store' }]; track r.id) {
+        <button type="button" role="radio" [attr.aria-checked]="role() === r.id" (click)="setRole($any(r.id))" class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition" [class]="role() === r.id ? 'bg-white shadow-sm' : 'text-neutral-600 hover:text-ink'">
+          <app-icon [name]="$any(r.icon)" class="size-5" /> {{ r.title }}
+        </button>
+      }
     </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-5" novalidate>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <label class="block">
+          <span class="label">Full name</span>
+          <input formControlName="name" autocomplete="name" class="input" [class.input-error]="invalid('name')" placeholder="Demo Buyer" />
+          @if (invalid('name')) {
+            <span class="mt-1 block text-xs text-red-600">Please enter your name.</span>
+          }
+        </label>
+        <label class="block">
+          <span class="label">Phone <span class="font-normal text-neutral-400">(optional)</span></span>
+          <input formControlName="phone" type="tel" autocomplete="tel" class="input" [class.input-error]="invalid('phone')" placeholder="024 123 4567" />
+          @if (invalid('phone')) {
+            <span class="mt-1 block text-xs text-red-600">Use a Ghana number, e.g. 024 123 4567.</span>
+          }
+        </label>
+      </div>
+      <label class="block">
+        <span class="label">Email address</span>
+        <input formControlName="email" type="email" autocomplete="email" class="input" [class.input-error]="invalid('email')" placeholder="you@example.com" />
+        @if (invalid('email')) {
+          <span class="mt-1 block text-xs text-red-600">Enter a valid email address.</span>
+        }
+      </label>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <label class="block">
+          <span class="label">Password</span>
+          <input formControlName="password" type="password" autocomplete="new-password" class="input" [class.input-error]="invalid('password')" placeholder="8+ characters" />
+          <span class="mt-1 block text-xs" [class]="invalid('password') ? 'text-red-600' : 'text-neutral-500'">At least 8 characters with a letter and a number.</span>
+        </label>
+        <label class="block">
+          <span class="label">Confirm password</span>
+          <input formControlName="confirm" type="password" autocomplete="new-password" class="input" [class.input-error]="form.controls.confirm.touched && form.hasError('mismatch')" placeholder="Repeat password" />
+          @if (form.controls.confirm.touched && form.hasError('mismatch')) {
+            <span class="mt-1 block text-xs text-red-600">Passwords don't match.</span>
+          }
+        </label>
+      </div>
+
+      @if (role() === 'seller') {
+        <fieldset class="animate-fade-in space-y-4 rounded-2xl border border-neutral-200 p-5">
+          <legend class="px-1 text-sm font-semibold">Your shop</legend>
+          <label class="block">
+            <span class="label">Shop name</span>
+            <input formControlName="shopName" class="input" [class.input-error]="invalid('shopName')" placeholder="e.g. Labadi Vintage Co." />
+          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="label">Location</span>
+              <input formControlName="shopLocation" class="input" [class.input-error]="invalid('shopLocation')" placeholder="e.g. Osu, Accra" />
+            </label>
+            <label class="block">
+              <span class="label">You'll mostly sell</span>
+              <select formControlName="shopFocus" class="input">
+                <option value="fashion">Fashion & accessories</option>
+                <option value="tech">Tech & electronics</option>
+              </select>
+            </label>
+          </div>
+          <label class="block">
+            <span class="label">Specialty</span>
+            <input formControlName="shopSpecialty" class="input" [class.input-error]="invalid('shopSpecialty')" placeholder="e.g. 90s denim & workwear" />
+          </label>
+          @if (invalid('shopName') || invalid('shopLocation') || invalid('shopSpecialty')) {
+            <p class="text-xs text-red-600">Please complete your shop details (3+ characters each).</p>
+          }
+        </fieldset>
+      }
+
+      <label class="flex cursor-pointer items-start gap-2.5 text-sm text-neutral-700">
+        <input type="checkbox" formControlName="terms" class="mt-0.5 size-4 rounded accent-ink" />
+        <span>I agree to the <a routerLink="/help/terms" class="underline">Terms</a> and <a routerLink="/help/privacy" class="underline">Privacy policy</a>@if (role() === 'seller') {<span>, including the 12% seller commission</span>}.</span>
+      </label>
+      @if (invalid('terms')) {
+        <p class="-mt-3 text-xs text-red-600">Please accept the terms to continue.</p>
+      }
+
+      @if (error()) {
+        <p class="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"><app-icon name="info" class="size-4 shrink-0" /> {{ error() }}</p>
+      }
+
+      <button type="submit" [disabled]="loading()" class="btn-primary w-full py-3.5">
+        @if (loading()) {
+          <span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span> Creating account…
+        } @else {
+          {{ role() === 'seller' ? 'Open my shop' : 'Create account' }}
+        }
+      </button>
+    </form>
+  </div>
+
+  <div class="on-media relative hidden h-full min-h-[640px] overflow-hidden rounded-3xl lg:order-1 lg:block">
+    <img [src]="role() === 'seller' ? sellerImage : image" alt="" class="absolute inset-0 size-full object-cover transition-opacity duration-500" />
+    <div class="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent"></div>
+    @if (role() === 'seller') {
+      <ul class="absolute inset-x-0 bottom-0 space-y-3 p-10 text-white">
+        <li class="heading-display mb-4 text-4xl">Sell to shoppers across Ghana</li>
+        <li class="flex items-center gap-3"><app-icon name="store" class="size-5" /> Your own shop page and listings</li>
+        <li class="flex items-center gap-3"><app-icon name="package" class="size-5" /> Manage orders and update delivery status</li>
+        <li class="flex items-center gap-3"><app-icon name="chat" class="size-5" /> Chat with buyers in Seller Hub</li>
+      </ul>
+    } @else {
+      <ul class="absolute inset-x-0 bottom-0 space-y-3 p-10 text-white">
+        <li class="heading-display mb-4 text-4xl">Your personal shopping portal</li>
+        <li class="flex items-center gap-3"><app-icon name="package" class="size-5" /> Track orders and delivery in real time</li>
+        <li class="flex items-center gap-3"><app-icon name="chat" class="size-5" /> Message sellers before you buy</li>
+        <li class="flex items-center gap-3"><app-icon name="heart" class="size-5" /> Price-drop alerts on your wishlist</li>
+      </ul>
+    }
   </div>
 </section>

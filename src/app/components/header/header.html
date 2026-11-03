@@ -1,58 +1,338 @@
-<!-- Top brand/contact row -->
-<div class="bg-white text-gray-600 text-xs md:text-sm border-b">
-  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-    <a routerLink="/products" class="flex items-center gap-3 shrink-0">
-      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center font-black tracking-wide ring-2 ring-orange-200 shadow-sm">
-        <span class="text-sm">TS</span>
-      </div>
-      <span class="font-semibold text-xl tracking-tight text-gray-900">Taweh Shops</span>
-    </a>
-    <div class="hidden md:flex items-center gap-6">
-      <span class="text-gray-500">info@example.com</span>
-      <span class="text-gray-500">+233 000 000 000</span>
-      <span class="text-gray-500">Open 9:00 - 18:00</span>
-    </div>
-    <div class="flex items-center gap-3">
-      @if (user$ | async; as user) {
-        <span class="text-sm text-gray-700 hidden sm:inline">Hi, {{ user.name }}</span>
-        <button (click)="logout()" class="text-xs px-3 py-1.5 rounded-full border hover:bg-gray-50">Logout</button>
-      } @else {
-        <a routerLink="/login" class="text-xs px-3 py-1.5 rounded-full border hover:bg-gray-50">Login</a>
-        <a routerLink="/register" class="text-xs px-3 py-1.5 rounded-full bg-orange-500 text-white hover:bg-orange-600">Sign Up</a>
-      }
-      <a routerLink="/cart" class="relative hover:text-orange-600 flex items-center">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm9 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-12.75-9h16.318c.958 0 1.636.93 1.37 1.853l-1.2 4.2a2.25 2.25 0 0 1-2.16 1.647H8.214a2.25 2.25 0 0 1-2.16-1.647L4.106 5.272M7.5 14.25h11.318" />
-        </svg>
-        @if (cartCount$ | async; as ct) {
-          <span class="absolute -top-1 -right-2 text-xs bg-orange-600 text-white rounded-full w-5 h-5 flex items-center justify-center">{{ ct }}</span>
-        }
-      </a>
-    </div>
+<!-- Promo strip -->
+<div class="on-media bg-ink text-white">
+  <div class="container-page flex h-9 items-center justify-center gap-10 text-[12px] tracking-wide">
+    @for (p of promos; track p; let i = $index) {
+      <span class="items-center gap-2" [class]="i === 0 ? 'flex' : 'hidden md:flex'">
+        <span class="size-1 rounded-full bg-brand-500"></span>{{ p }}
+      </span>
+    }
   </div>
 </div>
 
-<!-- Categories/search row -->
-<header class="bg-white">
-  <div class="max-w-7xl mx-auto px-4 py-4 grid md:grid-cols-3 items-center gap-4">
-    <nav class="hidden md:flex items-center gap-6 text-gray-700">
-      <a routerLink="/products" class="hover:text-gray-900">Sofas</a>
-      <a routerLink="/products" class="hover:text-gray-900">Chairs</a>
-      <a routerLink="/products" class="hover:text-gray-900">Tables</a>
-      <a routerLink="/products" class="hover:text-gray-900">Storage</a>
-      <a routerLink="/products" class="hover:text-gray-900">Lighting</a>
+<header class="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur transition-shadow" [class.shadow-sm]="scrolled()" (mouseleave)="scheduleCloseMega()">
+  <div class="container-page flex h-16 items-center gap-3 lg:h-[72px] lg:gap-8">
+    <button type="button" (click)="ui.mobileNavOpen.set(true)" class="-ml-2 flex size-10 items-center justify-center rounded-full hover:bg-neutral-100 lg:hidden" aria-label="Open menu">
+      <app-icon name="menu" class="size-6" />
+    </button>
+
+    <a routerLink="/" class="flex shrink-0 items-baseline gap-1.5" aria-label="Taweh Shops home">
+      <span class="font-display text-[30px] leading-none tracking-tight lg:text-[34px]">taweh<span class="text-brand-500">.</span></span>
+      <span class="hidden text-[10px] font-semibold tracking-[0.22em] text-neutral-500 uppercase sm:inline">Marketplace</span>
+    </a>
+
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Departments">
+      @for (d of departments; track d.slug) {
+        <a [routerLink]="['/shop', d.slug]" routerLinkActive="bg-ink! text-white!" class="rounded-full px-4 py-2 text-sm font-semibold tracking-wide uppercase transition hover:bg-neutral-100">{{ d.label }}</a>
+      }
+      <a routerLink="/shop/tech" routerLinkActive="bg-ink! text-white!" class="rounded-full px-4 py-2 text-sm font-semibold tracking-wide uppercase transition hover:bg-neutral-100">Tech</a>
     </nav>
-    <div class="md:col-span-1">
-      <label class="relative block">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path fill-rule="evenodd" d="M10.5 3.75a6.75 6.75 0 1 0 4.243 11.93l3.788 3.789a.75.75 0 1 0 1.06-1.06l-3.789-3.789A6.75 6.75 0 0 0 10.5 3.75Zm-5.25 6.75a5.25 5.25 0 1 1 10.5 0 5.25 5.25 0 0 1-10.5 0Z" clip-rule="evenodd"/></svg>
-        </span>
-        <input [(ngModel)]="q" (keyup.enter)="onSearch()" type="text" placeholder="Search products" class="w-full border rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-orange-500" />
-      </label>
-    </div>
-    <div class="flex items-center justify-end gap-3">
-      <a routerLink="/sale" class="px-4 py-2 rounded-full bg-orange-500 text-white hover:bg-orange-600">Sale</a>
-      <a routerLink="/about" class="px-4 py-2 rounded-full border hover:bg-gray-50">About</a>
+
+    <app-search-bar class="hidden flex-1 md:block" />
+
+    <div class="ml-auto flex items-center gap-0.5 md:ml-0">
+      <button type="button" (click)="mobileSearch.set(!mobileSearch())" class="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100 md:hidden" aria-label="Search">
+        <app-icon name="search" class="size-[22px]" />
+      </button>
+
+      <!-- Theme -->
+      <div class="relative" (mouseleave)="themeOpen.set(false)">
+        <button type="button" (click)="themeOpen.set(!themeOpen())" class="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100" [attr.aria-expanded]="themeOpen()" aria-haspopup="menu" [attr.aria-label]="'Theme: ' + theme.mode()">
+          <app-icon [name]="themeIcon()" class="size-[21px]" />
+        </button>
+        @if (themeOpen()) {
+          <div role="menu" class="animate-scale-in absolute top-full right-0 z-50 w-48 pt-2">
+            <div class="rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl">
+              <p class="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Appearance</p>
+              @for (o of themeOptions; track o.mode) {
+                <button type="button" role="menuitemradio" [attr.aria-checked]="theme.mode() === o.mode" (click)="theme.setMode(o.mode); themeOpen.set(false)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-neutral-100" [class.font-semibold]="theme.mode() === o.mode">
+                  <app-icon [name]="o.icon" class="size-[18px]" /> <span class="flex-1 text-left">{{ o.label }}</span>
+                  @if (theme.mode() === o.mode) {
+                    <app-icon name="check" class="size-4" />
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Notifications -->
+      @if (auth.user()) {
+        <div class="relative" (mouseleave)="bellOpen.set(false)">
+          <button type="button" (click)="bellOpen.set(!bellOpen())" class="relative flex size-10 items-center justify-center rounded-full hover:bg-neutral-100" [attr.aria-expanded]="bellOpen()" [attr.aria-label]="'Notifications, ' + notifications.unread() + ' unread'">
+            <app-icon name="bell" class="size-[22px]" />
+            @if (notifications.unread()) {
+              <span class="absolute top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sale px-1 text-[10px] font-bold text-white">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}</span>
+            }
+          </button>
+          @if (bellOpen()) {
+            <div class="animate-scale-in absolute top-full right-0 z-50 w-80 pt-2 max-sm:-right-24">
+              <div class="rounded-2xl border border-neutral-200 bg-white shadow-xl">
+                <div class="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+                  <p class="text-sm font-semibold">Notifications</p>
+                  @if (notifications.unread()) {
+                    <button type="button" (click)="notifications.markAllRead()" class="text-xs font-semibold underline">Mark all read</button>
+                  }
+                </div>
+                <ul class="max-h-80 overflow-y-auto">
+                  @for (n of notifications.mine().slice(0, 6); track n.id) {
+                    <li>
+                      <a [routerLink]="n.link" (click)="openNotification(n.id)" class="block border-b border-neutral-100 px-4 py-3 text-sm hover:bg-neutral-50" [class.bg-brand-50]="!n.read">
+                        <span class="block font-medium">{{ n.title }}</span>
+                        <span class="line-clamp-2 block text-xs text-neutral-600">{{ n.body }}</span>
+                        <span class="mt-0.5 block text-[11px] text-neutral-400">{{ n.at | date: 'd MMM, HH:mm' }}</span>
+                      </a>
+                    </li>
+                  } @empty {
+                    <li class="px-4 py-8 text-center text-sm text-neutral-500">No notifications yet</li>
+                  }
+                </ul>
+                <a [routerLink]="dashboard() + '/notifications'" (click)="bellOpen.set(false)" class="block px-4 py-3 text-center text-xs font-semibold hover:bg-neutral-50">See all notifications</a>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Account -->
+      <div class="relative" (mouseleave)="accountOpen.set(false)">
+        <button type="button" (click)="accountOpen.set(!accountOpen())" (mouseenter)="accountOpen.set(true)" class="flex h-10 items-center gap-2 rounded-full px-2 hover:bg-neutral-100" [attr.aria-expanded]="accountOpen()" aria-haspopup="menu" aria-label="Account">
+          @if (auth.user(); as u) {
+            <app-avatar [src]="u.avatar" [name]="u.name" class="size-7 text-[11px]" />
+            <span class="hidden max-w-28 truncate text-sm font-medium xl:inline">{{ u.name.split(' ')[0] }}</span>
+          } @else {
+            <app-icon name="user" class="size-[22px]" />
+            <span class="hidden text-sm font-medium xl:inline">Sign in</span>
+          }
+        </button>
+        @if (accountOpen()) {
+          <div role="menu" class="animate-scale-in absolute top-full right-0 z-50 w-64 pt-2">
+            <div class="rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl">
+              @if (auth.user(); as u) {
+                <div class="flex items-center gap-3 border-b border-neutral-100 px-3 pt-2 pb-3">
+                  <app-avatar [src]="u.avatar" [name]="u.name" class="size-10 text-sm" />
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold">{{ u.name }}</p>
+                    <p class="truncate text-xs text-neutral-500">{{ u.role === 'seller' ? 'Seller account' : u.email }}</p>
+                  </div>
+                </div>
+                @if (u.role === 'seller') {
+                  <a routerLink="/seller-hub" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="chart" class="size-5" /> Seller Hub</a>
+                  <a routerLink="/seller-hub/orders" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="package" class="size-5" /> Orders to fulfil</a>
+                  <a routerLink="/seller-hub/listings" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="tag" class="size-5" /> My listings</a>
+                  <a routerLink="/seller-hub/messages" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="chat" class="size-5" /> <span class="flex-1">Messages</span>@if (messages.unread()) {<span class="rounded-full bg-brand-500 px-1.5 text-[10px] font-bold text-white">{{ messages.unread() }}</span>}</a>
+                } @else {
+                  <a routerLink="/account" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="home" class="size-5" /> My dashboard</a>
+                  <a routerLink="/account/orders" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="package" class="size-5" /> My orders</a>
+                  <a routerLink="/account/messages" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="chat" class="size-5" /> <span class="flex-1">Messages</span>@if (messages.unread()) {<span class="rounded-full bg-brand-500 px-1.5 text-[10px] font-bold text-white">{{ messages.unread() }}</span>}</a>
+                  <a routerLink="/account/wishlist" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="heart" class="size-5" /> Wishlist</a>
+                }
+                <a [routerLink]="dashboard() + '/settings'" role="menuitem" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="cog" class="size-5" /> Settings</a>
+                <button type="button" role="menuitem" (click)="logout()" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-neutral-100"><app-icon name="logout" class="size-5" /> Sign out</button>
+              } @else {
+                <div class="p-2">
+                  <p class="text-sm font-semibold">Welcome to Taweh</p>
+                  <p class="mt-0.5 mb-3 text-xs text-neutral-500">Sign in to track orders, message sellers and sync your wishlist.</p>
+                  <a routerLink="/login" class="btn-primary w-full py-2.5">Sign in</a>
+                  <a routerLink="/register" class="btn-outline mt-2 w-full py-2.5">Create account</a>
+                  <a routerLink="/register" [queryParams]="{ as: 'seller' }" class="mt-3 block text-center text-xs font-semibold underline">Sell on Taweh</a>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (auth.role() !== 'seller') {
+        <a routerLink="/wishlist" class="relative hidden size-10 items-center justify-center rounded-full hover:bg-neutral-100 sm:flex" [attr.aria-label]="'Wishlist, ' + wishlist.count() + ' items'">
+          <app-icon name="heart" class="size-[22px]" />
+          @if (wishlist.count()) {
+            <span class="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{{ wishlist.count() }}</span>
+          }
+        </a>
+        <a routerLink="/cart" class="relative flex size-10 items-center justify-center rounded-full hover:bg-neutral-100" [attr.aria-label]="'Bag, ' + cart.count() + ' items'">
+          <app-icon name="bag" class="size-[22px]" />
+          @if (cart.count()) {
+            <span class="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">{{ cart.count() }}</span>
+          }
+        </a>
+      }
     </div>
   </div>
+
+  @if (mobileSearch()) {
+    <div class="container-page animate-fade-in pb-3 md:hidden">
+      <app-search-bar [autofocus]="true" (searched)="mobileSearch.set(false)" />
+    </div>
+  }
+
+  <!-- Category nav -->
+  <nav class="hidden border-t border-neutral-100 lg:block" aria-label="Shop">
+    <div class="container-page scrollbar-none flex h-11 items-center gap-6 overflow-x-auto text-[13px] font-medium">
+      @for (d of departments; track d.slug) {
+        <button type="button" (mouseenter)="openMega(d.slug)" (click)="toggleMega(d.slug)" class="flex items-center gap-1 whitespace-nowrap transition hover:text-brand-600" [attr.aria-expanded]="megaMenu() === d.slug">
+          {{ d.label }}'s fashion <app-icon name="chevron-down" class="size-3.5 transition" [class.rotate-180]="megaMenu() === d.slug" />
+        </button>
+      }
+      <button type="button" (mouseenter)="openMega('tech')" (click)="toggleMega('tech')" class="flex items-center gap-1 whitespace-nowrap transition hover:text-brand-600" [attr.aria-expanded]="megaMenu() === 'tech'">
+        <app-icon name="cpu" class="size-4" /> Tech &amp; Electronics <app-icon name="chevron-down" class="size-3.5 transition" [class.rotate-180]="megaMenu() === 'tech'" />
+      </button>
+      <span class="h-4 w-px shrink-0 bg-neutral-200"></span>
+      @for (l of navLinks; track l.link) {
+        <a [routerLink]="l.link" routerLinkActive="underline underline-offset-[14px] decoration-2" (mouseenter)="megaMenu.set(null)" class="whitespace-nowrap transition hover:text-brand-600" [class]="l.highlight ? 'font-semibold text-sale' : ''">{{ l.label }}</a>
+      }
+    </div>
+  </nav>
+
+  <!-- Fashion mega menus -->
+  @for (d of departments; track d.slug) {
+    @if (megaMenu() === d.slug) {
+      <div class="animate-fade-in absolute inset-x-0 top-full hidden border-b border-neutral-200 bg-white shadow-xl lg:block" (mouseenter)="openMega(d.slug)">
+        <div class="container-page grid grid-cols-12 gap-10 py-10">
+          <div class="col-span-6">
+            <p class="eyebrow mb-4">Shop {{ d.label }} by category</p>
+            <ul class="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
+              <li><a [routerLink]="['/shop', d.slug]" class="font-semibold hover:text-brand-600">View all {{ d.label }}</a></li>
+              @for (c of d.categories; track c.slug) {
+                <li><a [routerLink]="['/shop', d.slug, c.slug]" class="text-neutral-700 hover:text-brand-600">{{ c.label }}</a></li>
+              }
+            </ul>
+          </div>
+          <div class="col-span-3">
+            <p class="eyebrow mb-4">Discover</p>
+            <ul class="space-y-2.5 text-sm text-neutral-700">
+              <li><a [routerLink]="['/shop', d.slug]" [queryParams]="{ sort: 'newest' }" class="hover:text-brand-600">New arrivals</a></li>
+              <li><a [routerLink]="['/shop', d.slug]" [queryParams]="{ sort: 'popular' }" class="hover:text-brand-600">Most popular</a></li>
+              <li><a routerLink="/collections/vintage" [queryParams]="{ gender: d.slug }" class="hover:text-brand-600">Vintage</a></li>
+              <li><a routerLink="/collections/flash-deals" class="hover:text-brand-600">Flash deals</a></li>
+              <li><a [routerLink]="['/shop', d.slug]" [queryParams]="{ sale: 1 }" class="font-medium text-sale hover:underline">Sale</a></li>
+              <li><a [routerLink]="['/shop', d.slug]" [queryParams]="{ cond: 'brand-new,like-new' }" class="hover:text-brand-600">Brand new &amp; like new</a></li>
+            </ul>
+          </div>
+          <a [routerLink]="['/shop', d.slug]" class="group on-media relative col-span-3 overflow-hidden rounded-2xl">
+            <img [src]="heroFor(d)" [alt]="d.label + ' fashion'" class="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-105" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
+            <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+              <p class="heading-display text-3xl">{{ d.label }}'s edit</p>
+              <p class="mt-1 text-sm text-white/80">{{ d.tagline }}</p>
+              <span class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">Shop now <app-icon name="arrow-right" class="size-4" /></span>
+            </div>
+          </a>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Tech mega menu -->
+  @if (megaMenu() === 'tech') {
+    <div class="animate-fade-in absolute inset-x-0 top-full hidden border-b border-neutral-200 bg-white shadow-xl lg:block" (mouseenter)="openMega('tech')">
+      <div class="container-page grid grid-cols-12 gap-8 py-10">
+        @for (c of tech.categories; track c.slug) {
+          <div class="col-span-2">
+            <a [routerLink]="['/shop', 'tech', c.slug]" class="mb-3 block text-sm font-semibold hover:text-brand-600">{{ c.label }}</a>
+            <ul class="space-y-2 text-sm text-neutral-700">
+              @for (s of c.subcategories; track s.slug) {
+                <li><a [routerLink]="['/shop', 'tech', c.slug, s.slug]" class="hover:text-brand-600">{{ s.label }}</a></li>
+              }
+            </ul>
+          </div>
+        }
+        <a routerLink="/shop/tech" class="group on-media relative col-span-4 overflow-hidden rounded-2xl">
+          <img [src]="techImage" alt="Gadgets on a desk" class="h-full min-h-72 w-full object-cover transition duration-700 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+          <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+            <p class="heading-display text-3xl">Tech, tested.</p>
+            <p class="mt-1 text-sm text-white/80">{{ tech.tagline }}</p>
+            <span class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">Shop all tech <app-icon name="arrow-right" class="size-4" /></span>
+          </div>
+        </a>
+      </div>
+    </div>
+  }
 </header>
+
+<!-- Mobile drawer -->
+@if (ui.mobileNavOpen()) {
+  <div class="fixed inset-0 z-[60] lg:hidden" (document:keydown.escape)="ui.mobileNavOpen.set(false)">
+    <div class="animate-fade-in absolute inset-0 bg-black/50" (click)="ui.mobileNavOpen.set(false)"></div>
+    <aside class="animate-slide-in-left absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-white shadow-2xl" aria-label="Menu">
+      <div class="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+        <span class="font-display text-3xl leading-none">taweh<span class="text-brand-500">.</span></span>
+        <button type="button" (click)="ui.mobileNavOpen.set(false)" class="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100" aria-label="Close menu">
+          <app-icon name="x" class="size-6" />
+        </button>
+      </div>
+      <div class="flex border-b border-neutral-100">
+        @for (d of departments; track d.slug) {
+          <button type="button" (click)="mobileDept.set(d.slug)" class="flex-1 py-3.5 text-sm font-semibold tracking-wide uppercase" [class]="mobileDept() === d.slug ? 'border-b-2 border-ink' : 'text-neutral-500'">{{ d.label }}</button>
+        }
+        <button type="button" (click)="mobileDept.set('tech')" class="flex-1 py-3.5 text-sm font-semibold tracking-wide uppercase" [class]="mobileDept() === 'tech' ? 'border-b-2 border-ink' : 'text-neutral-500'">Tech</button>
+      </div>
+      <div class="flex-1 overflow-y-auto">
+        @for (d of departments; track d.slug) {
+          @if (mobileDept() === d.slug) {
+            <a [routerLink]="['/shop', d.slug]" class="on-media relative mx-4 mt-4 block overflow-hidden rounded-xl">
+              <img [src]="heroFor(d)" alt="" class="h-32 w-full object-cover" />
+              <div class="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-4">
+                <span class="heading-display text-2xl text-white">Shop all {{ d.label }}</span>
+              </div>
+            </a>
+            <ul class="px-2 py-3">
+              @for (c of d.categories; track c.slug) {
+                <li>
+                  <a [routerLink]="['/shop', d.slug, c.slug]" class="flex items-center justify-between rounded-lg px-3 py-3 text-[15px] hover:bg-neutral-50">
+                    {{ c.label }} <app-icon name="chevron-right" class="size-4 text-neutral-400" />
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        }
+        @if (mobileDept() === 'tech') {
+          <a routerLink="/shop/tech" class="on-media relative mx-4 mt-4 block overflow-hidden rounded-xl">
+            <img [src]="techImage" alt="" class="h-32 w-full object-cover" />
+            <div class="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-4">
+              <span class="heading-display text-2xl text-white">Shop all Tech</span>
+            </div>
+          </a>
+          @for (c of tech.categories; track c.slug) {
+            <details class="group mx-2 border-b border-neutral-100">
+              <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-3.5 text-[15px] font-medium">{{ c.label }} <app-icon name="chevron-down" class="size-4 text-neutral-400 transition group-open:rotate-180" /></summary>
+              <ul class="pb-2 pl-3">
+                <li><a [routerLink]="['/shop', 'tech', c.slug]" class="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-neutral-50">View all</a></li>
+                @for (s of c.subcategories; track s.slug) {
+                  <li><a [routerLink]="['/shop', 'tech', c.slug, s.slug]" class="block rounded-lg px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50">{{ s.label }}</a></li>
+                }
+              </ul>
+            </details>
+          }
+        }
+        <div class="border-t border-neutral-100 px-2 py-3">
+          <p class="eyebrow px-3 py-2">Discover</p>
+          @for (l of navLinks; track l.link) {
+            <a [routerLink]="l.link" class="block rounded-lg px-3 py-2.5 text-[15px] hover:bg-neutral-50" [class]="l.highlight ? 'font-semibold text-sale' : ''">{{ l.label }}</a>
+          }
+        </div>
+        <div class="border-t border-neutral-100 px-5 py-4">
+          <p class="eyebrow mb-3">Appearance</p>
+          <div class="grid grid-cols-3 gap-2">
+            @for (o of themeOptions; track o.mode) {
+              <button type="button" (click)="theme.setMode(o.mode)" class="flex flex-col items-center gap-1 rounded-xl border p-2.5 text-xs font-medium" [class]="theme.mode() === o.mode ? 'border-ink ring-1 ring-ink' : 'border-neutral-200'">
+                <app-icon [name]="o.icon" class="size-5" /> {{ o.label }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 border-t border-neutral-100 p-4">
+        @if (auth.user()) {
+          <a [routerLink]="dashboard()" class="btn-outline py-2.5">{{ auth.role() === 'seller' ? 'Seller Hub' : 'My account' }}</a>
+          <button type="button" (click)="logout()" class="btn-ghost py-2.5">Sign out</button>
+        } @else {
+          <a routerLink="/login" class="btn-primary py-2.5">Sign in</a>
+          <a routerLink="/register" class="btn-outline py-2.5">Join</a>
+        }
+      </div>
+    </aside>
+  </div>
+}

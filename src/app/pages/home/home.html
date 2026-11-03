@@ -1,72 +1,266 @@
-<!-- Hero Banner -->
-<section class="bg-orange-50">
-  <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-8 items-center">
-    <div>
-      <p class="text-emerald-600 font-semibold">Trending Item</p>
-      <h1 class="mt-2 text-3xl md:text-5xl font-bold text-gray-900">Women's Latest Fashion Sale</h1>
-      <p class="mt-3 text-gray-600">starting at <span class="text-gray-900 font-semibold">GH₵20.00</span></p>
-      <div class="mt-6 flex gap-3">
-        <a routerLink="/products" class="bg-emerald-600 text-white px-5 py-2 rounded-md hover:bg-emerald-700">Shop Now</a>
-        <a routerLink="/sale" class="px-5 py-2 border rounded-md hover:bg-gray-50">View Sale</a>
+<!-- 1. Hero carousel -->
+<section class="on-media relative overflow-hidden bg-ink" aria-roledescription="carousel" aria-label="Featured promotions" (mouseenter)="pause(true)" (mouseleave)="pause(false)" (focusin)="pause(true)" (focusout)="pause(false)">
+  <div class="relative h-[520px] sm:h-[560px] lg:h-[620px]">
+    @for (s of slides; track s.title; let i = $index) {
+      <div class="absolute inset-0 transition-opacity duration-1000 ease-out" [class]="i === slide() ? 'opacity-100' : 'pointer-events-none opacity-0'" role="group" aria-roledescription="slide" [attr.aria-label]="i + 1 + ' of ' + slides.length" [attr.aria-hidden]="i !== slide()">
+        <app-smart-img [src]="s.image" [alt]="s.title" [eager]="i === 0" class="absolute inset-0 bg-neutral-800" [imgClass]="i === slide() ? 'scale-105 transition-transform duration-[7000ms] ease-out' : 'scale-100'" />
+        <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-black/5"></div>
+        <div class="container-page relative flex h-full items-center">
+          <div class="max-w-xl text-white" [class.animate-slide-up]="i === slide()">
+            <p class="text-xs font-semibold tracking-[0.25em] text-brand-200 uppercase">{{ s.eyebrow }}</p>
+            <h1 class="heading-display mt-4 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">{{ s.title }}</h1>
+            <p class="mt-5 max-w-md text-base text-white/85 sm:text-lg">{{ s.text }}</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a [routerLink]="s.primary.link" class="btn bg-white text-ink hover:bg-brand-50" [attr.tabindex]="i === slide() ? null : -1">{{ s.primary.label }}</a>
+              @if (s.secondary) {
+                <a [routerLink]="s.secondary.link" class="btn border border-white/50 text-white hover:bg-white/10" [attr.tabindex]="i === slide() ? null : -1">{{ s.secondary.label }}</a>
+              }
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="relative">
-      <img src="/images/hero.jpeg" alt="Taweh Shops hero" class="w-full h-auto rounded-2xl object-cover" />
-    </div>
+    }
   </div>
-  
-  <!-- Categories Strip -->
-  <div class="border-t bg-white">
-    <div class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/dress.jpeg" alt="Dress" class="w-8 h-8 rounded-full object-cover" />
-        <span>Dress</span>
-      </a>
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/sneaker.jpeg" alt="Shoes" class="w-8 h-8 rounded-full object-cover" />
-        <span>Shoes</span>
-      </a>
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/bag.jpeg" alt="Bags" class="w-8 h-8 rounded-full object-cover" />
-        <span>Bags</span>
-      </a>
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/hero.jpeg" alt="Beauty" class="w-8 h-8 rounded-full object-cover" />
-        <span>Beauty</span>
-      </a>
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/watch.jpeg" alt="Accessories" class="w-8 h-8 rounded-full object-cover" />
-        <span>Accessories</span>
-      </a>
-      <a class="flex items-center gap-3 p-3 rounded-md border hover:shadow-sm cursor-pointer">
-        <img src="/images/hero.jpeg" alt="Sports" class="w-8 h-8 rounded-full object-cover" />
-        <span>Sports</span>
-      </a>
+  <div class="container-page absolute inset-x-0 bottom-6 flex items-center justify-between">
+    <div class="flex gap-2">
+      @for (s of slides; track s.title; let i = $index) {
+        <button type="button" (click)="slide.set(i)" class="h-1.5 rounded-full transition-all" [class]="i === slide() ? 'w-10 bg-white' : 'w-5 bg-white/40 hover:bg-white/70'" [attr.aria-label]="'Show slide ' + (i + 1)" [attr.aria-current]="i === slide()"></button>
+      }
+    </div>
+    <div class="flex gap-2">
+      <button type="button" (click)="prev()" class="flex size-11 items-center justify-center rounded-full border border-white/40 text-white transition hover:bg-white hover:text-ink" aria-label="Previous slide"><app-icon name="chevron-left" class="size-5" /></button>
+      <button type="button" (click)="next()" class="flex size-11 items-center justify-center rounded-full border border-white/40 text-white transition hover:bg-white hover:text-ink" aria-label="Next slide"><app-icon name="chevron-right" class="size-5" /></button>
     </div>
   </div>
 </section>
 
-<!-- Product Grid -->
-<section class="max-w-7xl mx-auto px-4 py-10">
-  <div class="flex items-center justify-between mb-6">
-    <h2 class="text-xl font-semibold">Featured Products</h2>
-    <a routerLink="/products" class="text-emerald-700 hover:underline">View all</a>
-  </div>
-  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-    @for (p of filteredProducts; track p.id) {
-      <a class="border rounded-lg overflow-hidden hover:shadow-sm block" [routerLink]="['/products', p.id]">
-        <div class="aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
-          <img [src]="p.image" [alt]="p.title" class="w-3/4 h-3/4 object-contain" />
-        </div>
-        <div class="p-3">
-          <p class="text-sm text-gray-600">{{ p.category }}</p>
-          <p class="font-semibold">{{ p.title }}</p>
-          <div class="mt-2 flex items-center justify-between">
-            <span class="text-emerald-700 font-semibold">GH₵{{ p.price }}</span>
-            <button (click)="$event.preventDefault(); addToCart(p)" class="text-sm px-3 py-1 border rounded-md hover:bg-gray-50">Add</button>
-          </div>
-        </div>
-      </a>
-    }
+<!-- Value props -->
+<section class="border-b border-neutral-200 bg-paper">
+  <div class="container-page scrollbar-none flex gap-8 overflow-x-auto py-4 text-sm whitespace-nowrap lg:justify-between">
+    <span class="flex items-center gap-2"><app-icon name="shield" class="size-5 text-brand-600" /> Every item quality-checked</span>
+    <span class="flex items-center gap-2"><app-icon name="truck" class="size-5 text-brand-600" /> Free delivery over GH₵500</span>
+    <span class="flex items-center gap-2"><app-icon name="return" class="size-5 text-brand-600" /> 14-day returns</span>
+    <span class="flex items-center gap-2"><app-icon name="badge-check" class="size-5 text-brand-600" /> Authenticated designer pieces</span>
+    <span class="flex items-center gap-2"><app-icon name="recycle" class="size-5 text-brand-600" /> Every purchase keeps clothes out of landfill</span>
   </div>
 </section>
+
+<div class="container-page space-y-24 pt-16">
+  <!-- 2. Men & Women -->
+  <section class="grid gap-6 lg:grid-cols-2">
+    @for (d of departments; track d.slug) {
+      <div class="overflow-hidden rounded-3xl bg-paper">
+        <a [routerLink]="['/shop', d.slug]" class="group on-media relative block">
+          <app-smart-img [src]="d.image" [alt]="d.label + ' fashion'" class="aspect-[16/10] sm:aspect-[16/9]" imgClass="transition duration-700 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
+          <div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 text-white sm:p-8">
+            <div>
+              <p class="text-xs font-semibold tracking-[0.25em] uppercase opacity-80">Shop</p>
+              <h2 class="heading-display text-5xl sm:text-6xl">{{ d.label }}</h2>
+              <p class="mt-1 max-w-sm text-sm text-white/80">{{ d.tagline }}</p>
+            </div>
+            <span class="btn hidden shrink-0 bg-white text-ink sm:inline-flex">Shop {{ d.label }}</span>
+          </div>
+        </a>
+        <div class="scrollbar-none flex gap-3 overflow-x-auto p-4 sm:grid sm:grid-cols-6 sm:overflow-visible">
+          @for (c of d.picks; track c.slug) {
+            <a [routerLink]="['/shop', d.slug, c.slug]" class="group w-24 shrink-0 text-center sm:w-auto">
+              <span class="block overflow-hidden rounded-xl bg-white">
+                <img [src]="c.image" [alt]="c.label" loading="lazy" class="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+              </span>
+              <span class="mt-2 block text-xs leading-tight font-medium">{{ c.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- 3. Flash deals -->
+  @if (flashDeals().length) {
+    <section class="overflow-hidden rounded-3xl border border-neutral-200">
+      <div class="on-media flex flex-col justify-between gap-5 bg-ink px-5 py-7 text-white sm:flex-row sm:items-end sm:px-8">
+        <div>
+          <p class="flex items-center gap-2 text-xs font-semibold tracking-[0.25em] text-amber-300 uppercase"><app-icon name="bolt" class="size-4" /> Flash deals</p>
+          <h2 class="heading-display mt-2 text-4xl sm:text-5xl">Today only. Gone at midnight.</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="text-sm text-white/70">Ends in</span>
+          <app-countdown />
+          <a routerLink="/collections/flash-deals" class="text-sm font-semibold underline underline-offset-4">View all</a>
+        </div>
+      </div>
+      <div class="scrollbar-none flex snap-x gap-4 overflow-x-auto bg-paper p-5 sm:p-8">
+        @for (p of flashDeals(); track p.id) {
+          <app-product-card [product]="p" class="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[calc((100%-4rem)/5)]" />
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 4. Trending -->
+  <app-product-rail title="Trending now" eyebrow="Most saved this week" [products]="trending()" link="/collections/trending" />
+
+  <!-- 5. Popular categories -->
+  <section>
+    <app-section-header title="Popular categories" eyebrow="Browse" link="/shop" linkLabel="Shop everything" />
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      @for (c of popularCategories; track c.label) {
+        <a [routerLink]="c.link" [queryParams]="c.params ?? null" class="group on-media relative overflow-hidden rounded-2xl">
+          <app-smart-img [src]="c.image" [alt]="c.label" class="aspect-[4/5]" imgClass="transition duration-700 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+          <span class="absolute inset-x-0 bottom-0 flex items-center justify-between p-4 text-white">
+            <span class="heading-display text-2xl sm:text-3xl">{{ c.label }}</span>
+            <span class="flex size-9 items-center justify-center rounded-full bg-white text-ink transition group-hover:translate-x-0.5"><app-icon name="arrow-right" class="size-4" /></span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- 6. New arrivals -->
+  <app-product-rail title="Just landed" eyebrow="New arrivals" subtitle="Fresh listings from the last two weeks — one-of-a-kind pieces go fast." [products]="newArrivals()" link="/collections/new-arrivals" linkLabel="See all new in" />
+
+  <!-- 7. Featured sneakers -->
+  <section class="grid gap-6 lg:grid-cols-12">
+    <a routerLink="/collections/shoes" class="group on-media relative overflow-hidden rounded-3xl lg:col-span-4">
+      <app-smart-img [src]="sneakerBanner" alt="Air Jordan 1 Low sneakers" class="h-full min-h-80" imgClass="transition duration-700 group-hover:scale-105" />
+      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+      <div class="absolute inset-x-0 bottom-0 p-7 text-white">
+        <p class="text-xs font-semibold tracking-[0.25em] text-brand-200 uppercase">Sneaker vault</p>
+        <h2 class="heading-display mt-2 text-4xl">Every pair legit-checked</h2>
+        <p class="mt-2 text-sm text-white/80">Deep-cleaned, deodorised and authenticated before they're listed.</p>
+        <span class="btn mt-5 bg-white text-ink">Shop shoes</span>
+      </div>
+    </a>
+    <div class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 lg:col-span-8">
+      @for (p of sneakers(); track p.id) {
+        <app-product-card [product]="p" />
+      }
+    </div>
+  </section>
+
+  <!-- Tech & Electronics -->
+  <section>
+    <div class="on-media relative overflow-hidden rounded-3xl bg-ink">
+      <app-smart-img [src]="techBanner" alt="People working on laptops" class="absolute inset-0 opacity-50" />
+      <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/20"></div>
+      <div class="relative grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+        <div class="text-white">
+          <p class="flex items-center gap-2 text-xs font-semibold tracking-[0.25em] text-brand-200 uppercase"><app-icon name="cpu" class="size-4" /> New department</p>
+          <h2 class="heading-display mt-3 text-4xl sm:text-5xl">Technology &amp; Electronics</h2>
+          <p class="mt-3 max-w-md text-white/80">Phones, computers, TVs, gaming and home appliances — diagnostics-tested by verified sellers and backed by warranty.</p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a routerLink="/shop/tech" class="btn bg-white text-ink hover:bg-brand-50">Shop all tech</a>
+            <a routerLink="/collections/gaming" class="btn border border-white/50 text-white hover:bg-white/10">Gaming</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          @for (g of techGroups; track g.slug) {
+            <div class="rounded-2xl bg-white/10 p-3 backdrop-blur ring-1 ring-white/15">
+              <a [routerLink]="['/shop', 'tech', g.slug]" class="group flex items-center gap-3">
+                <img [src]="g.image" alt="" loading="lazy" class="size-14 shrink-0 rounded-xl object-cover transition group-hover:scale-105" />
+                <span class="text-sm leading-tight font-semibold text-white group-hover:underline">{{ g.label }}</span>
+              </a>
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                @for (s of g.picks; track s.slug) {
+                  <a [routerLink]="['/shop', 'tech', g.slug, s.slug]" class="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/90 hover:bg-white/20">{{ s.label }}</a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+    <app-product-rail class="mt-10" title="Top tech picks" eyebrow="Tested & guaranteed" [products]="techPicks()" link="/shop/tech" linkLabel="Shop tech" />
+  </section>
+
+  <!-- 8. Style collections -->
+  <section>
+    <app-section-header title="Shop the look" eyebrow="Style collections" subtitle="Complete outfits curated by our stylists from live listings." link="/looks" linkLabel="All looks" />
+    <div class="grid gap-5 md:grid-cols-3">
+      @for (l of looks; track l.slug) {
+        <a [routerLink]="['/looks', l.slug]" class="group on-media relative overflow-hidden rounded-3xl">
+          <app-smart-img [src]="l.image" [alt]="l.title" class="aspect-[4/5]" imgClass="transition duration-700 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+          <div class="absolute inset-x-0 bottom-0 p-6 text-white">
+            <p class="text-xs font-semibold tracking-[0.2em] uppercase opacity-80">{{ lookCount(l.productIds) }} pieces · from {{ lookTotal(l.productIds) | money }}</p>
+            <h3 class="heading-display mt-1 text-4xl">{{ l.title }}</h3>
+            <p class="mt-1 text-sm text-white/80">{{ l.subtitle }}</p>
+          </div>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- 9. Exclusive deals -->
+  <section>
+    <div class="on-media relative mb-8 overflow-hidden rounded-3xl">
+      <app-smart-img [src]="dealsBanner" alt="Shopper with bags" class="h-64 sm:h-72" />
+      <div class="absolute inset-0 bg-gradient-to-r from-sale/95 via-sale/70 to-transparent"></div>
+      <div class="absolute inset-0 flex flex-col justify-center p-7 text-white sm:p-12">
+        <p class="text-xs font-semibold tracking-[0.25em] uppercase opacity-90">Exclusive offer</p>
+        <h2 class="heading-display mt-2 max-w-lg text-4xl sm:text-5xl">Extra 10% off everything</h2>
+        <p class="mt-2 max-w-md text-sm text-white/90">
+          Use code <span class="rounded bg-white px-2 py-0.5 font-mono font-bold text-sale">THRIFT10</span> at checkout. Stacks with markdowns.
+        </p>
+        <a routerLink="/collections/deals" class="btn mt-5 w-fit bg-white text-ink">Shop all deals</a>
+      </div>
+    </div>
+    <app-section-header title="Biggest markdowns" eyebrow="Deals" link="/collections/deals" />
+    <div class="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+      @for (p of deals(); track p.id) {
+        <app-product-card [product]="p" />
+      }
+    </div>
+  </section>
+
+  <!-- 10. Recommended -->
+  <app-product-rail
+    [title]="recommended().personalised ? 'Recommended for you' : 'Popular picks'"
+    [eyebrow]="recommended().personalised ? 'Based on your browsing' : 'Start exploring'"
+    [subtitle]="recommended().personalised ? 'Picked from what you have viewed, saved and bagged.' : 'Browse a few items and we will tailor these picks to your style.'"
+    [products]="recommended().items"
+  />
+
+  @if (recentlyViewed().length) {
+    <app-product-rail title="Recently viewed" eyebrow="Pick up where you left off" [products]="recentlyViewed()" />
+  }
+
+  <!-- Seller spotlight -->
+  <section>
+    <app-section-header title="Meet our top sellers" eyebrow="Seller spotlight" link="/sellers" linkLabel="All sellers" />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (s of topSellers; track s.id) {
+        <a [routerLink]="['/sellers', s.id]" class="group rounded-2xl border border-neutral-200 p-5 transition hover:border-ink hover:shadow-lg">
+          <div class="flex items-center gap-3">
+            <img [src]="s.avatar" [alt]="s.owner" loading="lazy" class="size-14 rounded-full object-cover" />
+            <div class="min-w-0">
+              <p class="flex items-center gap-1 truncate font-semibold">{{ s.name }} @if (s.verified) {<app-icon name="badge-check" class="size-4 text-sky-600" />}</p>
+              <p class="flex items-center gap-1 text-xs text-neutral-500"><app-icon name="map-pin" class="size-3.5" /> {{ s.location }}</p>
+            </div>
+          </div>
+          <p class="mt-4 line-clamp-2 text-sm text-neutral-600">{{ s.specialty }}</p>
+          <div class="mt-4 flex items-center gap-4 text-xs text-neutral-600">
+            <span class="flex items-center gap-1"><app-icon name="star" class="size-3.5 text-amber-400" /> <strong class="text-ink">{{ s.rating }}</strong></span>
+            <span><strong class="text-ink">{{ s.sales.toLocaleString() }}</strong> sales</span>
+            <span>Since {{ s.joined }}</span>
+          </div>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- Sell CTA -->
+  <section class="relative overflow-hidden rounded-3xl bg-paper">
+    <div class="grid items-center lg:grid-cols-2">
+      <div class="p-8 sm:p-12">
+        <p class="eyebrow">Sell on Taweh</p>
+        <h2 class="heading-display mt-2 text-4xl sm:text-5xl">Turn your closet into cash</h2>
+        <p class="mt-3 max-w-md text-neutral-600">List in minutes, reach shoppers nationwide and get paid straight to Mobile Money when your item is delivered.</p>
+        <a routerLink="/help/sell" class="btn-primary mt-6">Start selling</a>
+      </div>
+      <app-smart-img [src]="sellBanner" alt="Clothes on a rail" class="h-64 lg:h-full lg:min-h-80" />
+    </div>
+  </section>
+</div>

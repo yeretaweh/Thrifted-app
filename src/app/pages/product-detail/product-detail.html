@@ -1,57 +1,335 @@
-@if (product; as p) {
-  <section class="max-w-5xl mx-auto px-4 py-8">
-    <div class="grid md:grid-cols-2 gap-8">
-      <div class="bg-gray-100 rounded-lg aspect-square flex items-center justify-center overflow-hidden">
-        <img [src]="p.image" [alt]="p.title" class="w-3/4 h-3/4 object-contain" />
-      </div>
-      <div>
-        <p class="text-sm text-gray-600">{{ p.category }}</p>
-        <h1 class="text-2xl font-bold mt-1">{{ p.title }}</h1>
-        <div class="mt-3 text-emerald-700 text-xl font-semibold">GH₵{{ p.price }}</div>
-        <div class="mt-6 flex gap-3">
-          <button (click)="addToCart()" class="px-5 py-2 rounded-md bg-emerald-600 text-white hover:bg-emerald-700">Add to cart</button>
-          <a routerLink="/products" class="px-5 py-2 rounded-md border hover:bg-gray-50">Back to products</a>
+@if (product(); as p) {
+  <div class="container-page pt-5 pb-4">
+    <nav class="text-xs text-neutral-500" aria-label="Breadcrumb">
+      @for (c of crumbs(); track c.label) {
+        <a [routerLink]="c.link" class="hover:text-ink">{{ c.label }}</a><span class="mx-1.5">/</span>
+      }
+      <span class="text-ink">{{ p.title }}</span>
+    </nav>
+  </div>
+
+  <section class="container-page grid gap-8 lg:grid-cols-12 lg:gap-12">
+    <!-- Gallery -->
+    <div class="lg:col-span-7">
+      <div class="flex gap-4 lg:sticky lg:top-36">
+        <div class="hidden w-20 shrink-0 flex-col gap-3 sm:flex">
+          @for (img of p.images; track img.url; let i = $index) {
+            <button type="button" (click)="imageIndex.set(i)" (mouseenter)="imageIndex.set(i)" class="overflow-hidden rounded-lg ring-offset-2 transition" [class]="i === imageIndex() ? 'ring-2 ring-ink' : 'opacity-60 hover:opacity-100'" [attr.aria-label]="'View image ' + (i + 1)" [attr.aria-current]="i === imageIndex()">
+              <app-smart-img [src]="img.thumb" alt="" class="aspect-[4/5]" />
+            </button>
+          }
+        </div>
+
+        <div class="relative min-w-0 flex-1">
+          <!-- Desktop: hover to zoom -->
+          <div class="relative hidden aspect-[4/5] cursor-zoom-in overflow-hidden rounded-2xl bg-neutral-100 sm:block" (mousemove)="onZoomMove($event)" (mouseleave)="zoom.set(null)">
+            <app-smart-img [src]="p.images[imageIndex()].url" [alt]="p.images[imageIndex()].alt" [eager]="true" class="absolute inset-0" />
+            @if (zoom(); as z) {
+              <div class="pointer-events-none absolute inset-0 bg-no-repeat" [style.background-image]="'url(' + p.images[imageIndex()].url + ')'" [style.background-size]="'220%'" [style.background-position]="z.x + '% ' + z.y + '%'"></div>
+            }
+            <button type="button" (click)="step(-1)" class="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow transition hover:bg-white" aria-label="Previous image"><app-icon name="chevron-left" class="size-5" /></button>
+            <button type="button" (click)="step(1)" class="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow transition hover:bg-white" aria-label="Next image"><app-icon name="chevron-right" class="size-5" /></button>
+          </div>
+          <!-- Mobile: swipe -->
+          <div class="scrollbar-none -mx-4 flex snap-x snap-mandatory overflow-x-auto sm:hidden" (scroll)="onGalleryScroll($event)">
+            @for (img of p.images; track img.url; let i = $index) {
+              <app-smart-img [src]="img.url" [alt]="img.alt" [eager]="i === 0" class="aspect-[4/5] w-full shrink-0 snap-center" />
+            }
+          </div>
+          <div class="mt-3 flex justify-center gap-1.5 sm:hidden">
+            @for (img of p.images; track img.url; let i = $index) {
+              <span class="h-1.5 rounded-full transition-all" [class]="i === imageIndex() ? 'w-6 bg-ink' : 'w-1.5 bg-neutral-300'"></span>
+            }
+          </div>
+
+          <div class="pointer-events-none absolute top-4 left-4 flex flex-col items-start gap-2">
+            @if (discount()) {
+              <span class="rounded-full bg-sale px-3 py-1 text-xs font-bold text-white">-{{ discount() }}%</span>
+            }
+            @if (p.era) {
+              <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Vintage {{ p.era }}</span>
+            }
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="mt-10 grid md:grid-cols-3 gap-8">
-      <div class="md:col-span-2">
-        <h2 class="text-lg font-semibold mb-4">Comments</h2>
-        <div class="space-y-4">
-          @if ((comments$ | async); as comments) {
-            @if (comments.length === 0) {
-              <div class="text-gray-500">Be the first to comment.</div>
+    <!-- Buy box -->
+    <div class="lg:col-span-5">
+      <a routerLink="/shop" [queryParams]="{ brand: p.brand }" class="eyebrow hover:text-ink">{{ p.brand }}</a>
+      <h1 class="mt-2 text-2xl leading-tight font-semibold sm:text-3xl">{{ p.title }}</h1>
+
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        @if (p.reviewCount) {
+          <a href="#reviews" class="hover:underline"><app-rating-stars [rating]="p.rating" [count]="p.reviewCount" [showValue]="true" size="md" /></a>
+        } @else {
+          <a href="#reviews" class="text-sm text-neutral-500 underline underline-offset-4">Be the first to review</a>
+        }
+        <span class="text-neutral-300">|</span>
+        <app-condition-badge [condition]="p.condition" size="md" />
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-3xl font-bold" [class.text-sale]="p.originalPrice">{{ p.price | money }}</span>
+        @if (p.originalPrice) {
+          <span class="text-lg text-neutral-400 line-through">{{ p.originalPrice | money }}</span>
+          <span class="text-sm font-semibold text-sale">You save {{ p.originalPrice - p.price | money }} ({{ discount() }}%)</span>
+        }
+      </div>
+      <p class="mt-1 text-xs text-neutral-500">Price includes VAT. Delivery calculated at checkout.</p>
+
+      <div class="mt-4">
+        @switch (status()) {
+          @case ('sold-out') {
+            <p class="inline-flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-700"><span class="size-2 rounded-full bg-neutral-400"></span> Sold out — this piece has found a new home</p>
+          }
+          @case ('low') {
+            <p class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700"><span class="size-2 animate-pulse rounded-full bg-brand-500"></span> {{ totalStock() === 1 ? 'Only one available — one of a kind' : 'Limited stock — only ' + totalStock() + ' left' }}</p>
+          }
+          @default {
+            <p class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800"><span class="size-2 rounded-full bg-emerald-500"></span> In stock · {{ totalStock() }} available</p>
+          }
+        }
+      </div>
+
+      <app-add-to-bag [product]="p" class="mt-7" />
+
+      <!-- Condition explainer -->
+      @if (condition(); as c) {
+        <div class="mt-7 rounded-2xl border border-neutral-200 p-5">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-semibold">Condition: {{ c.label }}</p>
+            <app-icon name="info" class="size-5 text-neutral-400" />
+          </div>
+          <div class="mt-3 grid grid-cols-5 gap-1" aria-hidden="true">
+            @for (seg of [0, 1, 2, 3, 4]; track seg) {
+              <span class="h-1.5 rounded-full" [class]="seg < conditions.length - conditions.indexOf(c) ? c.dot : 'bg-neutral-200'"></span>
             }
-            @for (c of comments; track c.id) {
-              <div class="border rounded-lg p-3">
-                <div class="text-sm text-gray-500 flex items-center justify-between">
-                  <span>{{ c.author }}</span>
-                  <span>{{ c.createdAt | date:'short' }}</span>
-                </div>
-                <p class="mt-2">{{ c.message }}</p>
-              </div>
-            }
+          </div>
+          <div class="mt-1.5 flex justify-between text-[10px] text-neutral-400"><span>Fair</span><span>Brand new</span></div>
+          <p class="mt-3 text-sm text-neutral-700">{{ c.description }}</p>
+          @if (p.conditionNote) {
+            <p class="mt-1 text-sm text-neutral-600"><span class="font-medium text-ink">Seller's note:</span> {{ p.conditionNote }}</p>
           }
         </div>
+      }
 
-        <div class="mt-6 border rounded-lg p-3">
-          <label class="block text-sm text-gray-600 mb-1">Add a comment</label>
-          <textarea [(ngModel)]="newComment" rows="3" class="w-full border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="Write your comment..."></textarea>
-          <div class="mt-2 text-right">
-            <button (click)="addComment()" [disabled]="!newComment.trim()" class="px-4 py-2 rounded-md bg-orange-500 text-white disabled:opacity-50 hover:bg-orange-600">Post Comment</button>
+      <!-- Delivery -->
+      <div class="mt-4 rounded-2xl border border-neutral-200 p-5">
+        <p class="flex items-center gap-2 text-sm font-semibold"><app-icon name="truck" class="size-5" /> Delivery &amp; returns</p>
+        <ul class="mt-3 space-y-2.5 text-sm">
+          @for (d of delivery(); track d.id) {
+            <li class="flex items-start justify-between gap-3">
+              <span><span class="font-medium">{{ d.label }}</span> <span class="block text-xs text-neutral-500">{{ d.detail }}</span></span>
+              <span class="shrink-0 text-right"><span class="block font-medium">{{ d.eta }}</span><span class="text-xs text-neutral-500">{{ d.price === 0 ? 'Free' : (d.price | money) }}{{ d.id === 'standard' ? ' · free over ' + (freeThreshold | money) : '' }}</span></span>
+            </li>
+          }
+        </ul>
+        @if (p.warranty) {
+          <p class="mt-4 flex items-start gap-2 border-t border-neutral-100 pt-4 text-xs text-neutral-700"><app-icon name="shield" class="size-4 shrink-0 text-emerald-600" /> <span><strong>{{ p.warranty }}</strong> — covers faults not disclosed in the listing.</span></p>
+        }
+        <p class="mt-4 flex items-start gap-2 border-t border-neutral-100 pt-4 text-xs text-neutral-600"><app-icon name="return" class="size-4 shrink-0" /> 14-day returns if the item isn't as described. <a routerLink="/help/returns" class="ml-auto shrink-0 font-semibold underline">Details</a></p>
+      </div>
+
+      <!-- Seller -->
+      @if (seller(); as s) {
+        <div class="mt-4 rounded-2xl bg-paper p-5">
+          <div class="flex items-center gap-3">
+            <app-avatar [src]="s.avatar" [name]="s.name" class="size-12" />
+            <div class="min-w-0 flex-1">
+              <p class="flex items-center gap-1 font-semibold">{{ s.name }} @if (s.verified) {<app-icon name="badge-check" class="size-4 text-sky-600" />}</p>
+              <p class="flex items-center gap-1 text-xs text-neutral-500"><app-icon name="map-pin" class="size-3.5" /> {{ s.location }}</p>
+            </div>
+            <a [routerLink]="['/sellers', s.id]" class="btn-outline px-4 py-2 text-xs">View shop</a>
+          </div>
+          <app-contact-seller class="mt-3 block" [sellerId]="s.id" [productId]="p.id" [subject]="p.brand + ' ' + p.title" label="Ask the seller a question" buttonClass="btn w-full border border-neutral-300 bg-white py-2.5 text-ink hover:border-ink" />
+          <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="rounded-lg bg-white py-2"><strong class="flex items-center justify-center gap-1 text-sm"><app-icon name="star" class="size-3.5 text-amber-400" />{{ s.rating }}</strong>Rating</div>
+            <div class="rounded-lg bg-white py-2"><strong class="block text-sm">{{ s.sales.toLocaleString() }}</strong>Sales</div>
+            <div class="rounded-lg bg-white py-2"><strong class="block text-sm">{{ s.responseTime.replace('within ', '') }}</strong>Responds</div>
           </div>
         </div>
+      }
+
+      <!-- Accordions -->
+      <div class="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
+        <section>
+          <button type="button" (click)="toggleSection('description')" class="flex w-full items-center justify-between py-4 text-left font-semibold" [attr.aria-expanded]="openSection() === 'description'">Description <app-icon [name]="openSection() === 'description' ? 'minus' : 'plus'" class="size-4" /></button>
+          @if (openSection() === 'description') {
+            <div class="animate-fade-in pb-5 text-sm leading-relaxed text-neutral-700">
+              <p>{{ p.description }}</p>
+              @if (p.tags.length) {
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  @for (t of p.tags; track t) {
+                    <a routerLink="/shop" [queryParams]="{ q: t }" class="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600 hover:bg-neutral-200">#{{ t }}</a>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </section>
+        <section>
+          <button type="button" (click)="toggleSection('specs')" class="flex w-full items-center justify-between py-4 text-left font-semibold" [attr.aria-expanded]="openSection() === 'specs'">{{ p.specs.length ? 'Specifications' : 'Product details' }} <app-icon [name]="openSection() === 'specs' ? 'minus' : 'plus'" class="size-4" /></button>
+          @if (openSection() === 'specs') {
+            <dl class="animate-fade-in grid grid-cols-3 gap-x-4 gap-y-2.5 pb-5 text-sm">
+              @for (s of specs(); track s.label) {
+                <dt class="text-neutral-500">{{ s.label }}</dt>
+                <dd class="col-span-2 text-neutral-800">{{ s.value }}</dd>
+              }
+            </dl>
+          }
+        </section>
+        <section>
+          <button type="button" (click)="toggleSection('auth')" class="flex w-full items-center justify-between py-4 text-left font-semibold" [attr.aria-expanded]="openSection() === 'auth'">Our quality promise <app-icon [name]="openSection() === 'auth' ? 'minus' : 'plus'" class="size-4" /></button>
+          @if (openSection() === 'auth') {
+            <ul class="animate-fade-in space-y-2 pb-5 text-sm text-neutral-700">
+              <li class="flex gap-2"><app-icon name="check" class="size-5 shrink-0 text-emerald-600" /> Inspected and graded by the seller against our condition standards.</li>
+              <li class="flex gap-2"><app-icon name="check" class="size-5 shrink-0 text-emerald-600" /> Cleaned before dispatch. Designer items include proof of authenticity.</li>
+              <li class="flex gap-2"><app-icon name="check" class="size-5 shrink-0 text-emerald-600" /> Covered by Taweh Buyer Protection — full refund if it's not as described.</li>
+            </ul>
+          }
+        </section>
       </div>
-      <div>
-        <div class="border rounded-lg p-4">
-          <h3 class="font-semibold mb-2">Product Info</h3>
-          <ul class="text-sm text-gray-600 space-y-1">
-            <li><strong>ID:</strong> {{ p.id }}</li>
-            <li><strong>Category:</strong> {{ p.category }}</li>
+    </div>
+  </section>
+
+  <!-- Reviews -->
+  <section id="reviews" class="container-page mt-20 scroll-mt-36">
+    <div class="grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <h2 class="heading-display text-4xl">Customer reviews</h2>
+        @if (summary().count) {
+          <div class="mt-4 flex items-center gap-4">
+            <span class="text-5xl font-bold">{{ summary().average.toFixed(1) }}</span>
+            <div>
+              <app-rating-stars [rating]="summary().average" size="md" />
+              <p class="mt-1 text-sm text-neutral-500">Based on {{ summary().count }} {{ summary().count === 1 ? 'review' : 'reviews' }}</p>
+            </div>
+          </div>
+          <div class="mt-5 space-y-2">
+            @for (star of [5, 4, 3, 2, 1]; track star) {
+              <div class="flex items-center gap-3 text-sm">
+                <span class="w-12 shrink-0 text-neutral-600">{{ star }} star</span>
+                <span class="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100"><span class="block h-full rounded-full bg-amber-400" [style.width.%]="percent(summary().distribution[star - 1])"></span></span>
+                <span class="w-9 shrink-0 text-right text-neutral-500">{{ percent(summary().distribution[star - 1]) }}%</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="mt-3 text-neutral-600">No reviews yet. Bought this or something similar? Share your thoughts.</p>
+        }
+        <button type="button" (click)="writing.set(!writing())" class="btn-outline mt-6 w-full">{{ writing() ? 'Cancel' : 'Write a review' }}</button>
+      </div>
+
+      <div class="lg:col-span-8">
+        @if (writing()) {
+          <form (submit)="$event.preventDefault(); submitReview()" class="animate-slide-up mb-8 space-y-4 rounded-2xl border border-neutral-200 p-6" novalidate>
+            <h3 class="font-semibold">Your review of {{ p.title }}</h3>
+            <div>
+              <p class="label">Rating</p>
+              <div class="flex gap-1" (mouseleave)="hoverRating.set(0)" role="radiogroup" aria-label="Rating">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <button type="button" role="radio" [attr.aria-checked]="draft().rating === star" (click)="updateDraft({ rating: star })" (mouseenter)="hoverRating.set(star)" class="transition hover:scale-110" [attr.aria-label]="star + ' stars'">
+                    <app-icon name="star" class="size-8" [class]="(hoverRating() || draft().rating) >= star ? 'text-amber-400' : 'text-neutral-200'" />
+                  </button>
+                }
+              </div>
+              @if (draftErrors()['rating']) {
+                <p class="mt-1 text-xs text-red-600">{{ draftErrors()['rating'] }}</p>
+              }
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label>
+                <span class="label">Your name</span>
+                <input class="input" [class.input-error]="draftErrors()['author']" [ngModel]="draft().author" (ngModelChange)="updateDraft({ author: $event })" name="author" maxlength="40" />
+                @if (draftErrors()['author']) {
+                  <span class="mt-1 block text-xs text-red-600">{{ draftErrors()['author'] }}</span>
+                }
+              </label>
+              @if (p.sizeSystem !== 'one-size') {
+                <label>
+                  <span class="label">Size purchased <span class="font-normal text-neutral-400">(optional)</span></span>
+                  <select class="input" [ngModel]="draft().size" (ngModelChange)="updateDraft({ size: $event })" name="size">
+                    <option value="">Select size</option>
+                    @for (s of p.sizes; track s.label) {
+                      <option [value]="s.label">{{ s.label }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+            <label class="block">
+              <span class="label">Headline</span>
+              <input class="input" [class.input-error]="draftErrors()['title']" [ngModel]="draft().title" (ngModelChange)="updateDraft({ title: $event })" name="title" maxlength="80" placeholder="Sum it up in a few words" />
+              @if (draftErrors()['title']) {
+                <span class="mt-1 block text-xs text-red-600">{{ draftErrors()['title'] }}</span>
+              }
+            </label>
+            <label class="block">
+              <span class="label">Review</span>
+              <textarea class="input min-h-28" [class.input-error]="draftErrors()['body']" [ngModel]="draft().body" (ngModelChange)="updateDraft({ body: $event })" name="body" maxlength="1000" placeholder="How was the fit, quality and condition?"></textarea>
+              @if (draftErrors()['body']) {
+                <span class="mt-1 block text-xs text-red-600">{{ draftErrors()['body'] }}</span>
+              }
+            </label>
+            <button type="submit" class="btn-primary">Submit review</button>
+          </form>
+        }
+
+        @if (visibleReviews().length) {
+          <ul class="divide-y divide-neutral-200">
+            @for (r of visibleReviews(); track r.id) {
+              <li class="py-6 first:pt-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <app-rating-stars [rating]="r.rating" />
+                  <span class="text-xs text-neutral-500">{{ r.createdAt | date: 'd MMM y' }}</span>
+                </div>
+                <p class="mt-2 font-semibold">{{ r.title }}</p>
+                <p class="mt-1 text-sm leading-relaxed text-neutral-700">{{ r.body }}</p>
+                <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
+                  <span class="font-medium text-ink">{{ r.author }}</span>
+                  @if (r.verified) {
+                    <span class="flex items-center gap-1 text-emerald-700"><app-icon name="check-circle" class="size-3.5" /> Verified purchase</span>
+                  }
+                  @if (r.size) {
+                    <span>Size bought: {{ r.size }}</span>
+                  }
+                </p>
+              </li>
+            }
           </ul>
-        </div>
+          @if (reviews().length > reviewsShown()) {
+            <button type="button" (click)="reviewsShown.set(reviewsShown() + 4)" class="btn-outline mt-4">Show more reviews ({{ reviews().length - reviewsShown() }})</button>
+          }
+        } @else if (!writing()) {
+          <div class="rounded-2xl bg-neutral-50 p-8 text-center text-sm text-neutral-600">
+            <app-icon name="chat" class="mx-auto size-8 text-neutral-400" />
+            <p class="mt-3">There are no reviews for this item yet.</p>
+          </div>
+        }
       </div>
+    </div>
+  </section>
+
+  <div class="container-page mt-20 space-y-20">
+    @if (related().length) {
+      <app-product-rail title="You might also like" eyebrow="Similar items" [products]="related()" [link]="['/shop', p.department, p.category]" linkLabel="Shop the category" />
+    }
+    @if (moreFromSeller().length && seller(); as s) {
+      <app-product-rail [title]="'More from ' + s.name" eyebrow="From this seller" [products]="moreFromSeller()" [link]="['/sellers', s.id]" linkLabel="Visit shop" />
+    }
+    @if (recentlyViewed().length) {
+      <app-product-rail title="Recently viewed" [products]="recentlyViewed()" />
+    }
+  </div>
+} @else {
+  <section class="container-page py-24 text-center">
+    <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-neutral-100"><app-icon name="search" class="size-7" /></span>
+    <h1 class="heading-display mt-6 text-5xl">This item isn't available</h1>
+    <p class="mx-auto mt-3 max-w-md text-neutral-600">It may have been removed by the seller, or the link might be incorrect. Thrift moves fast — here's what's new.</p>
+    <div class="mt-8 flex justify-center gap-3">
+      <a routerLink="/collections/new-arrivals" class="btn-primary">Shop new arrivals</a>
+      <a routerLink="/" class="btn-outline">Back to home</a>
     </div>
   </section>
 }

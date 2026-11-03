@@ -1,0 +1,62 @@
+<footer class="on-media mt-24 bg-ink text-neutral-300">
+  <div class="border-b border-white/10">
+    <div class="container-page grid gap-6 py-6 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div class="flex items-center gap-3"><app-icon name="shield" class="size-6 text-brand-500" /><span><strong class="block text-white">Quality-checked</strong>Every item inspected &amp; graded</span></div>
+      <div class="flex items-center gap-3"><app-icon name="truck" class="size-6 text-brand-500" /><span><strong class="block text-white">Nationwide delivery</strong>Free over GH₵500</span></div>
+      <div class="flex items-center gap-3"><app-icon name="return" class="size-6 text-brand-500" /><span><strong class="block text-white">14-day returns</strong>If it's not as described</span></div>
+      <div class="flex items-center gap-3"><app-icon name="lock" class="size-6 text-brand-500" /><span><strong class="block text-white">Secure checkout</strong>Mobile Money, card or cash</span></div>
+    </div>
+  </div>
+
+  <div class="container-page grid gap-12 py-14 lg:grid-cols-12">
+    <div class="lg:col-span-4">
+      <a routerLink="/" class="font-display text-4xl leading-none text-white">taweh<span class="text-brand-500">.</span></a>
+      <p class="mt-4 max-w-sm text-sm leading-relaxed text-neutral-400">
+        Ghana's marketplace for quality pre-loved fashion. Buy and sell second-hand clothing, sneakers and accessories — and give great pieces a second life.
+      </p>
+      <form (submit)="$event.preventDefault(); subscribe()" class="mt-6 max-w-sm" novalidate>
+        <label for="newsletter" class="text-sm font-semibold text-white">Get first dibs on new drops</label>
+        <div class="mt-2 flex gap-2">
+          <input id="newsletter" type="email" [ngModel]="email()" (ngModelChange)="email.set($event); error.set('')" name="email" placeholder="Your email address" autocomplete="email" class="h-11 flex-1 rounded-full border border-white/20 bg-white/5 px-4 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none" [attr.aria-invalid]="!!error()" />
+          <button type="submit" class="btn-brand h-11 px-5 py-0">Subscribe</button>
+        </div>
+        @if (error()) {
+          <p class="mt-2 text-xs text-red-400" role="alert">{{ error() }}</p>
+        } @else if (subscribed()) {
+          <p class="mt-2 flex items-center gap-1.5 text-xs text-emerald-400"><app-icon name="check" class="size-4" /> Thanks! You're on the list.</p>
+        }
+      </form>
+      <div class="mt-6 flex gap-2">
+        @for (s of socials; track s.name) {
+          <a [href]="s.url" target="_blank" rel="noopener noreferrer" class="flex size-10 items-center justify-center rounded-full border border-white/15 transition hover:border-white hover:text-white" [attr.aria-label]="'Taweh Shops on ' + s.name">
+            <app-icon [name]="s.icon" class="size-[18px]" />
+          </a>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
+      @for (col of columns; track col.title) {
+        <div>
+          <p class="mb-4 text-sm font-semibold text-white">{{ col.title }}</p>
+          <ul class="space-y-2.5 text-sm">
+            @for (l of col.links; track l.label) {
+              <li><a [routerLink]="l.link" class="transition hover:text-white">{{ l.label }}</a></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="container-page flex flex-col items-center justify-between gap-4 py-6 text-xs text-neutral-500 sm:flex-row">
+      <p>© {{ year }} Taweh Shops Ltd. Accra, Ghana · contact&#64;example.com · +233 000 000 000</p>
+      <div class="flex items-center gap-2">
+        @for (m of ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Visa', 'Mastercard']; track m) {
+          <span class="rounded border border-white/15 px-2 py-1 font-semibold text-neutral-400">{{ m }}</span>
+        }
+      </div>
+    </div>
+  </div>
+</footer>

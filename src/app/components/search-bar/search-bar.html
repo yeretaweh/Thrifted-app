@@ -1,0 +1,84 @@
+<form role="search" (submit)="$event.preventDefault(); submit(term())" class="relative">
+  <app-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-neutral-400" />
+  <input
+    type="search"
+    [value]="term()"
+    (input)="onInput($any($event.target).value)"
+    (focus)="open.set(true)"
+    (keydown)="onKeydown($event)"
+    [attr.autofocus]="autofocus() ? '' : null"
+    placeholder="Search brands, items or styles…"
+    class="h-11 w-full rounded-full border border-transparent bg-neutral-100 pr-11 pl-11 text-sm transition placeholder:text-neutral-500 focus:border-ink focus:bg-white focus:outline-none"
+    role="combobox"
+    aria-label="Search the marketplace"
+    aria-autocomplete="list"
+    aria-controls="search-suggestions"
+    [attr.aria-expanded]="open()"
+  />
+  @if (term()) {
+    <button type="button" (click)="onInput('')" class="absolute top-1/2 right-3 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200" aria-label="Clear search">
+      <app-icon name="x" class="size-4" />
+    </button>
+  }
+</form>
+
+@if (open()) {
+  <div id="search-suggestions" role="listbox" class="animate-scale-in absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xl">
+    @if (term().trim().length < 2) {
+      @if (recent().length) {
+        <div class="flex items-center justify-between px-3 pt-2 pb-1">
+          <p class="eyebrow">Recent searches</p>
+          <button type="button" (click)="clearRecent()" class="text-xs text-neutral-500 hover:text-ink">Clear</button>
+        </div>
+        @for (r of recent(); track r) {
+          <button type="button" role="option" (click)="submit(r)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100" [class.bg-neutral-100]="optionIndex('term', r) === active()">
+            <app-icon name="clock" class="size-4 text-neutral-400" /> {{ r }}
+          </button>
+        }
+      }
+      <p class="eyebrow px-3 pt-3 pb-2">Popular right now</p>
+      <div class="flex flex-wrap gap-2 px-3 pb-3">
+        @for (p of popular; track p) {
+          <button type="button" (click)="submit(p)" class="chip" [class.border-ink]="optionIndex('term', p) === active()">{{ p }}</button>
+        }
+      </div>
+    } @else if (!hasSuggestions()) {
+      <div class="px-4 py-6 text-center text-sm text-neutral-600">
+        No matches for “{{ term() }}”.
+        <p class="mt-1 text-xs text-neutral-500">Try a brand like “Nike” or a category like “dresses”.</p>
+      </div>
+    } @else {
+      @let s = suggestions();
+      @if (s.categories.length || s.brands.length) {
+        <div class="flex flex-wrap gap-2 px-2 pt-2 pb-3">
+          @for (c of s.categories; track categoryKey(c)) {
+            <button type="button" (click)="go(categoryLink(c))" role="option" class="chip" [class.border-ink]="optionIndex('category', categoryKey(c)) === active()">
+              <app-icon name="search" class="size-3.5" /> {{ c.label }} <span class="text-neutral-400">in {{ c.dept === 'tech' ? 'Tech' : c.dept }}</span>
+            </button>
+          }
+          @for (b of s.brands; track b) {
+            <button type="button" (click)="go(['/shop'], { brand: b })" role="option" class="chip" [class.border-ink]="optionIndex('brand', b) === active()">
+              <app-icon name="tag" class="size-3.5" /> {{ b }}
+            </button>
+          }
+        </div>
+      }
+      @if (s.products.length) {
+        <p class="eyebrow px-3 pt-1 pb-1">Products</p>
+        @for (p of s.products; track p.id) {
+          <button type="button" role="option" (click)="go(['/products', p.id])" class="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-neutral-100" [class.bg-neutral-100]="optionIndex('product', p.id) === active()">
+            <img [src]="p.images[0].thumb" alt="" class="h-14 w-11 shrink-0 rounded-md bg-neutral-100 object-cover" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{{ p.brand }}</span>
+              <span class="block truncate text-sm">{{ p.title }}</span>
+            </span>
+            <span class="text-sm font-semibold" [class.text-sale]="p.originalPrice">{{ p.price | money }}</span>
+          </button>
+        }
+      }
+      <button type="button" (click)="submit(term())" class="mt-1 flex w-full items-center justify-center gap-2 rounded-xl border-t border-neutral-100 px-3 py-3 text-sm font-semibold hover:bg-neutral-50">
+        See all results for “{{ term() }}” <app-icon name="arrow-right" class="size-4" />
+      </button>
+    }
+  </div>
+}

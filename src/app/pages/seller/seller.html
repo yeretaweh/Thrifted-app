@@ -1,0 +1,92 @@
+@if (seller(); as s) {
+  <section>
+    <app-smart-img [src]="s.banner" [alt]="s.name" [eager]="true" class="h-44 sm:h-64" />
+    <div class="container-page">
+      <div class="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end">
+        <app-avatar [src]="s.avatar" [name]="s.name" class="size-28 border-4 border-white text-4xl shadow-lg sm:size-32" />
+        <div class="flex-1 pb-1">
+          <h1 class="flex items-center gap-2 text-3xl font-semibold">{{ s.name }} @if (s.verified) {<app-icon name="badge-check" class="size-6 text-sky-600" />}</h1>
+          <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-600">
+            <span class="flex items-center gap-1"><app-icon name="map-pin" class="size-4" /> {{ s.location }}</span>
+            <span>Run by {{ s.owner }}</span>
+            <span>Selling since {{ s.joined }}</span>
+          </p>
+        </div>
+        <app-contact-seller [sellerId]="s.id" [subject]="'Question for ' + s.name" label="Contact seller" />
+      </div>
+
+      <div class="mt-8 grid gap-8 lg:grid-cols-12">
+        <div class="lg:col-span-8">
+          <p class="max-w-2xl leading-relaxed text-neutral-700">{{ s.bio }}</p>
+          <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl bg-paper p-4"><p class="flex items-center gap-1 text-2xl font-bold"><app-icon name="star" class="size-5 text-amber-400" />{{ s.rating }}</p><p class="text-xs text-neutral-600">Seller rating</p></div>
+            <div class="rounded-2xl bg-paper p-4"><p class="text-2xl font-bold">{{ s.sales.toLocaleString() }}</p><p class="text-xs text-neutral-600">Items sold</p></div>
+            <div class="rounded-2xl bg-paper p-4"><p class="text-2xl font-bold">{{ activeCount() }}</p><p class="text-xs text-neutral-600">Active listings</p></div>
+            <div class="rounded-2xl bg-paper p-4"><p class="text-2xl font-bold">{{ s.responseTime.replace('within ', '') }}</p><p class="text-xs text-neutral-600">Typical response</p></div>
+          </div>
+        </div>
+        <div class="space-y-2 rounded-2xl border border-neutral-200 p-5 text-sm lg:col-span-4">
+          <p class="font-semibold">Why shop with {{ s.name }}</p>
+          <p class="flex gap-2 text-neutral-700"><app-icon name="sparkles" class="size-5 shrink-0 text-brand-600" /> Specialises in {{ s.specialty.toLowerCase() }}</p>
+          <p class="flex gap-2 text-neutral-700"><app-icon name="shield" class="size-5 shrink-0 text-brand-600" /> {{ s.verified ? 'Identity and quality verified by Taweh' : 'Covered by Taweh Buyer Protection' }}</p>
+          <p class="flex gap-2 text-neutral-700"><app-icon name="truck" class="size-5 shrink-0 text-brand-600" /> Ships from {{ s.location }}</p>
+        </div>
+      </div>
+
+      <!-- Listings -->
+      <div class="mt-14 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
+        <h2 class="text-xl font-semibold">Shop {{ s.name }} <span class="text-sm font-normal text-neutral-500">({{ products().length }})</span></h2>
+        <label class="relative">
+          <span class="sr-only">Sort</span>
+          <select [value]="sort()" (change)="sort.set($any($event.target).value)" class="h-10 appearance-none rounded-full border border-neutral-300 bg-white pr-10 pl-4 text-sm font-medium focus:border-ink focus:outline-none">
+            @for (o of sortOptions; track o.value) {
+              <option [value]="o.value">Sort: {{ o.label }}</option>
+            }
+          </select>
+          <app-icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2" />
+        </label>
+      </div>
+      @if (categories().length > 1) {
+        <div class="scrollbar-none mt-4 flex gap-2 overflow-x-auto">
+          <button type="button" (click)="category.set(null)" class="chip shrink-0" [class]="!category() ? 'border-ink bg-ink text-white hover:text-white' : ''">All</button>
+          @for (c of categories(); track c.value) {
+            <button type="button" (click)="category.set(c.value)" class="chip shrink-0" [class]="category() === c.value ? 'border-ink bg-ink text-white hover:text-white' : ''">{{ c.label }} <span class="opacity-60">{{ c.count }}</span></button>
+          }
+        </div>
+      }
+      <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        @for (p of products(); track p.id) {
+          <app-product-card [product]="p" />
+        } @empty {
+          <p class="col-span-full py-10 text-center text-neutral-600">This seller has no listings in this category right now.</p>
+        }
+      </div>
+
+      <!-- Reviews -->
+      @if (recentReviews().length) {
+        <h2 class="mt-16 text-xl font-semibold">What buyers say <span class="text-sm font-normal text-neutral-500">({{ reviewCount() }} reviews)</span></h2>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (r of recentReviews(); track r.id) {
+            <div class="rounded-2xl border border-neutral-200 p-5">
+              <div class="flex items-center justify-between">
+                <app-rating-stars [rating]="r.rating" />
+                <span class="text-xs text-neutral-500">{{ r.createdAt | date: 'd MMM y' }}</span>
+              </div>
+              <p class="mt-2 font-semibold">{{ r.title }}</p>
+              <p class="mt-1 line-clamp-3 text-sm text-neutral-700">{{ r.body }}</p>
+              <a [routerLink]="['/products', r.product.id]" class="mt-3 flex items-center gap-2 text-xs text-neutral-500 hover:text-ink">
+                <img [src]="r.product.images[0].thumb" alt="" class="h-10 w-8 rounded object-cover" /> {{ r.author }} on <span class="truncate font-medium">{{ r.product.title }}</span>
+              </a>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="container-page py-24 text-center">
+    <h1 class="heading-display text-4xl">Seller not found</h1>
+    <p class="mt-3 text-neutral-600">This shop may have closed or the link is incorrect.</p>
+    <a routerLink="/sellers" class="btn-primary mt-6">Browse all sellers</a>
+  </section>
+}

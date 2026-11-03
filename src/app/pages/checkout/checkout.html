@@ -1,0 +1,226 @@
+<section class="container-page pt-8 sm:pt-12">
+  <a routerLink="/cart" class="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-ink"><app-icon name="chevron-left" class="size-4" /> Back to bag</a>
+  <h1 class="heading-display mt-3 text-4xl sm:text-5xl">Checkout</h1>
+
+  @if (!cart.lines().length) {
+    <div class="mt-8 rounded-3xl bg-paper px-6 py-16 text-center">
+      <h2 class="text-xl font-semibold">Your bag is empty</h2>
+      <p class="mt-2 text-neutral-600">Add some items to your bag before checking out.</p>
+      <a routerLink="/shop" class="btn-primary mt-6">Continue shopping</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="placeOrder()" class="mt-8 grid gap-10 lg:grid-cols-12" novalidate>
+      <div class="space-y-8 lg:col-span-7">
+        @if (!auth.user() && !submitted()) {
+          <p class="rounded-xl bg-paper px-4 py-3 text-sm">Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }" class="font-semibold underline">Sign in</a> for faster checkout and order tracking.</p>
+        }
+
+        <!-- Contact -->
+        <fieldset class="rounded-2xl border border-neutral-200 p-6">
+          <legend class="flex items-center gap-2 px-2 text-lg font-semibold"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-white">1</span> Contact</legend>
+          <label class="mt-2 block">
+            <span class="label">Email address</span>
+            <input type="email" formControlName="email" autocomplete="email" class="input disabled:bg-neutral-50 disabled:text-neutral-500" [class.input-error]="invalid('email')" [attr.aria-invalid]="invalid('email')" />
+            @if (auth.user()) {
+              <span class="mt-1 block text-xs text-neutral-500">Signed in — order updates go to your account email and dashboard.</span>
+            }
+            @if (invalid('email')) {
+              <span class="mt-1 block text-xs text-red-600">Enter a valid email for your order confirmation.</span>
+            }
+          </label>
+        </fieldset>
+
+        <!-- Address -->
+        <fieldset class="rounded-2xl border border-neutral-200 p-6">
+          <legend class="flex items-center gap-2 px-2 text-lg font-semibold"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-white">2</span> Delivery address</legend>
+          @if (savedAddresses().length) {
+            <div class="mt-2 mb-5 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Saved addresses">
+              @for (a of savedAddresses(); track a.id) {
+                <button type="button" role="radio" [attr.aria-checked]="addressChoice() === a.id" (click)="chooseAddress(a.id)" class="rounded-xl border p-3.5 text-left text-sm transition" [class]="addressChoice() === a.id ? 'border-ink bg-neutral-50 ring-1 ring-ink' : 'border-neutral-200 hover:border-neutral-400'">
+                  <span class="font-semibold">{{ a.label }}</span>@if (a.isDefault) {<span class="ml-1 text-xs text-neutral-500">· Default</span>}
+                  <span class="mt-0.5 block text-xs text-neutral-600">{{ a.street }}, {{ a.city }}</span>
+                </button>
+              }
+              <button type="button" role="radio" [attr.aria-checked]="addressChoice() === 'new'" (click)="chooseAddress('new')" class="flex items-center gap-2 rounded-xl border border-dashed p-3.5 text-left text-sm font-medium transition" [class]="addressChoice() === 'new' ? 'border-ink bg-neutral-50' : 'border-neutral-300 hover:border-neutral-500'">
+                <app-icon name="plus" class="size-4" /> New address
+              </button>
+            </div>
+          }
+          <div class="mt-2 grid gap-4 sm:grid-cols-2" [class.hidden]="addressChoice() !== 'new' && savedAddresses().length">
+            <label class="sm:col-span-1">
+              <span class="label">Full name</span>
+              <input formControlName="fullName" autocomplete="name" class="input" [class.input-error]="invalid('fullName')" [attr.aria-invalid]="invalid('fullName')" />
+              @if (invalid('fullName')) {
+                <span class="mt-1 block text-xs text-red-600">Enter the recipient's full name.</span>
+              }
+            </label>
+            <label>
+              <span class="label">Phone number</span>
+              <input type="tel" formControlName="phone" autocomplete="tel" placeholder="024 123 4567" class="input" [class.input-error]="invalid('phone')" [attr.aria-invalid]="invalid('phone')" />
+              @if (invalid('phone')) {
+                <span class="mt-1 block text-xs text-red-600">Enter a valid Ghanaian number, e.g. 024 123 4567.</span>
+              }
+            </label>
+            <label>
+              <span class="label">Region</span>
+              <select formControlName="region" class="input">
+                @for (r of regions; track r) {
+                  <option [value]="r">{{ r }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span class="label">City / town</span>
+              <input formControlName="city" autocomplete="address-level2" placeholder="e.g. East Legon" class="input" [class.input-error]="invalid('city')" [attr.aria-invalid]="invalid('city')" />
+              @if (invalid('city')) {
+                <span class="mt-1 block text-xs text-red-600">Enter your city or town.</span>
+              }
+            </label>
+            <label class="sm:col-span-2">
+              <span class="label">Street address &amp; landmark</span>
+              <input formControlName="street" autocomplete="street-address" placeholder="House number, street, nearest landmark" class="input" [class.input-error]="invalid('street')" [attr.aria-invalid]="invalid('street')" />
+              @if (invalid('street')) {
+                <span class="mt-1 block text-xs text-red-600">Add enough detail for our courier to find you.</span>
+              }
+            </label>
+            <label class="sm:col-span-2">
+              <span class="label">GhanaPost GPS address <span class="font-normal text-neutral-400">(optional)</span></span>
+              <input formControlName="gps" placeholder="GA-123-4567" class="input uppercase" [class.input-error]="invalid('gps')" [attr.aria-invalid]="invalid('gps')" />
+              @if (invalid('gps')) {
+                <span class="mt-1 block text-xs text-red-600">Use the format GA-123-4567.</span>
+              }
+            </label>
+            @if (auth.user()) {
+              <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" [checked]="saveAddress()" (change)="saveAddress.set(!saveAddress())" class="size-4 rounded accent-ink" /> Save this address to my account</label>
+            }
+          </div>
+        </fieldset>
+
+        <!-- Delivery -->
+        <fieldset class="rounded-2xl border border-neutral-200 p-6">
+          <legend class="flex items-center gap-2 px-2 text-lg font-semibold"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-white">3</span> Delivery method</legend>
+          <div class="mt-2 space-y-3">
+            @for (o of deliveryOptions; track o.id) {
+              @let disabled = o.id === 'express' && !expressAvailable();
+              <label class="flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition" [class]="form.value.delivery === o.id ? 'border-ink bg-neutral-50' : 'border-neutral-200 hover:border-neutral-400'" [class.opacity-50]="disabled" [class.cursor-not-allowed]="disabled">
+                <input type="radio" formControlName="delivery" [value]="o.id" [attr.disabled]="disabled ? '' : null" class="size-4 accent-ink" />
+                <span class="flex-1">
+                  <span class="block text-sm font-semibold">{{ o.label }}</span>
+                  <span class="text-xs text-neutral-500">{{ disabled ? 'Not available in ' + form.value.region : o.detail }} · {{ o.days[0] === o.days[1] ? o.days[0] + ' business day' : o.days[0] + '–' + o.days[1] + ' business days' }}</span>
+                </span>
+                <span class="text-sm font-semibold">{{ priceFor(o) === 0 ? 'Free' : (priceFor(o) | money) }}</span>
+              </label>
+            }
+          </div>
+          <p class="mt-3 text-xs text-neutral-500">Estimated arrival: <strong class="text-ink">{{ eta() }}</strong></p>
+        </fieldset>
+
+        <!-- Payment -->
+        <fieldset class="rounded-2xl border border-neutral-200 p-6">
+          <legend class="flex items-center gap-2 px-2 text-lg font-semibold"><span class="flex size-7 items-center justify-center rounded-full bg-ink text-xs text-white">4</span> Payment</legend>
+          <div class="mt-2 grid gap-3 sm:grid-cols-3" role="radiogroup">
+            @for (m of [{ id: 'momo', label: 'Mobile Money' }, { id: 'card', label: 'Card' }, { id: 'cod', label: 'Cash on delivery' }]; track m.id) {
+              <label class="flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm font-medium transition" [class]="payment() === m.id ? 'border-ink bg-neutral-50' : 'border-neutral-200 hover:border-neutral-400'">
+                <input type="radio" formControlName="payment" [value]="m.id" class="size-4 accent-ink" /> {{ m.label }}
+              </label>
+            }
+          </div>
+
+          @switch (payment()) {
+            @case ('momo') {
+              <div class="animate-fade-in mt-5 grid gap-4 sm:grid-cols-2">
+                <label>
+                  <span class="label">Network</span>
+                  <select formControlName="momoNetwork" class="input">
+                    <option>MTN MoMo</option>
+                    <option>Telecel Cash</option>
+                    <option>AT Money</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="label">Mobile Money number</span>
+                  <input type="tel" formControlName="momoNumber" placeholder="024 123 4567" class="input" [class.input-error]="invalid('momoNumber')" [attr.aria-invalid]="invalid('momoNumber')" />
+                  @if (invalid('momoNumber')) {
+                    <span class="mt-1 block text-xs text-red-600">Enter a valid Mobile Money number.</span>
+                  }
+                </label>
+                <p class="text-xs text-neutral-500 sm:col-span-2">You'll receive a prompt on your phone to approve the payment.</p>
+              </div>
+            }
+            @case ('card') {
+              <div class="animate-fade-in mt-5 grid gap-4 sm:grid-cols-4">
+                <label class="sm:col-span-4">
+                  <span class="label">Name on card</span>
+                  <input formControlName="cardName" autocomplete="cc-name" class="input" [class.input-error]="invalid('cardName')" [attr.aria-invalid]="invalid('cardName')" />
+                </label>
+                <label class="sm:col-span-2">
+                  <span class="label">Card number</span>
+                  <input formControlName="cardNumber" (input)="formatCard($event)" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" class="input tabular-nums" [class.input-error]="invalid('cardNumber')" [attr.aria-invalid]="invalid('cardNumber')" />
+                  @if (invalid('cardNumber')) {
+                    <span class="mt-1 block text-xs text-red-600">Enter a valid card number.</span>
+                  }
+                </label>
+                <label>
+                  <span class="label">Expiry</span>
+                  <input formControlName="cardExpiry" (input)="formatExpiry($event)" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" class="input" [class.input-error]="invalid('cardExpiry')" [attr.aria-invalid]="invalid('cardExpiry')" />
+                  @if (invalid('cardExpiry')) {
+                    <span class="mt-1 block text-xs text-red-600">{{ form.controls.cardExpiry.hasError('expired') ? 'Card has expired.' : 'Use MM/YY.' }}</span>
+                  }
+                </label>
+                <label>
+                  <span class="label">CVC</span>
+                  <input formControlName="cardCvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" class="input" [class.input-error]="invalid('cardCvc')" [attr.aria-invalid]="invalid('cardCvc')" />
+                </label>
+              </div>
+            }
+            @case ('cod') {
+              <p class="animate-fade-in mt-5 rounded-xl bg-paper p-4 text-sm text-neutral-700">Pay the courier in cash or Mobile Money when your order arrives. Please have the exact amount of <strong>{{ total() | money }}</strong> ready.</p>
+            }
+          }
+        </fieldset>
+      </div>
+
+      <!-- Summary -->
+      <aside class="lg:col-span-5">
+        <div class="rounded-2xl border border-neutral-200 p-6 lg:sticky lg:top-36">
+          <h2 class="text-lg font-semibold">Order summary <span class="text-sm font-normal text-neutral-500">({{ cart.count() }})</span></h2>
+          <ul class="mt-4 max-h-80 space-y-4 overflow-y-auto pr-1">
+            @for (l of cart.lines(); track l.key) {
+              <li class="flex gap-3">
+                <div class="relative w-16 shrink-0">
+                  <app-smart-img [src]="l.product.images[0].thumb" [alt]="l.product.title" class="aspect-[4/5] rounded-lg" />
+                  <span class="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-neutral-700 text-[10px] font-bold text-white">{{ l.qty }}</span>
+                </div>
+                <div class="min-w-0 flex-1 text-sm">
+                  <p class="truncate font-medium">{{ l.product.title }}</p>
+                  <p class="text-xs text-neutral-500">{{ l.product.brand }} · {{ l.size }} · {{ l.color }}</p>
+                  @if (l.qty > l.available) {
+                    <p class="text-xs font-medium text-red-600">Not enough stock</p>
+                  }
+                </div>
+                <p class="text-sm font-medium">{{ l.lineTotal | money }}</p>
+              </li>
+            }
+          </ul>
+          <dl class="mt-5 space-y-2.5 border-t border-neutral-200 pt-5 text-sm">
+            <div class="flex justify-between"><dt class="text-neutral-600">Subtotal</dt><dd>{{ cart.subtotal() | money }}</dd></div>
+            @if (cart.discount()) {
+              <div class="flex justify-between text-emerald-700"><dt>Promo ({{ cart.promoCode()?.code }})</dt><dd>-{{ cart.discount() | money }}</dd></div>
+            }
+            <div class="flex justify-between"><dt class="text-neutral-600">{{ selectedOption().label }}</dt><dd>{{ shipping() === 0 ? 'Free' : (shipping() | money) }}</dd></div>
+            <div class="flex justify-between border-t border-neutral-200 pt-3 text-lg font-semibold"><dt>Total</dt><dd>{{ total() | money }}</dd></div>
+          </dl>
+
+          @if (submitError()) {
+            <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ submitError() }}</p>
+          }
+          <button type="submit" class="btn-primary mt-5 w-full py-4 text-[15px]"><app-icon name="lock" class="size-4" /> Place order · {{ total() | money }}</button>
+          <p class="mt-3 text-center text-xs text-neutral-500">By placing your order you agree to our <a routerLink="/help/terms" class="underline">Terms</a> and <a routerLink="/help/privacy" class="underline">Privacy policy</a>.</p>
+          <p class="mt-3 flex items-start gap-2 rounded-lg bg-neutral-50 p-3 text-[11px] leading-relaxed text-neutral-500">
+            <app-icon name="info" class="size-4 shrink-0" /> Payments aren't connected to a provider in this build: no money is charged and card numbers are never stored. Your order is saved on this device.
+          </p>
+        </div>
+      </aside>
+    </form>
+  }
+</section>
