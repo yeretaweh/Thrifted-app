@@ -1,0 +1,127 @@
+@if (auth.user(); as u) {
+  <div class="space-y-6">
+    <!-- Appearance -->
+    <section class="rounded-2xl border border-neutral-200 p-6">
+      <h2 class="text-lg font-semibold">Appearance</h2>
+      <p class="mt-1 mb-4 text-sm text-neutral-600">Choose how Taweh looks. System follows your device's light or dark setting.</p>
+      <app-theme-picker />
+    </section>
+
+    <!-- Password -->
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="rounded-2xl border border-neutral-200 p-6" novalidate>
+      <h2 class="text-lg font-semibold">Change password</h2>
+      <p class="mt-1 text-sm text-neutral-600">Changing your password signs you out on every other device.</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        <label><span class="label">Current password</span><input formControlName="current" type="password" autocomplete="current-password" class="input" /></label>
+        <label><span class="label">New password</span><input formControlName="next" type="password" autocomplete="new-password" class="input" /></label>
+        <label><span class="label">Confirm new password</span><input formControlName="confirm" type="password" autocomplete="new-password" class="input" /></label>
+      </div>
+      @if (passwordError()) {
+        <p class="mt-3 text-sm text-red-600" role="alert">{{ passwordError() }}</p>
+      }
+      <button type="submit" class="btn-primary mt-5 px-5 py-2.5" [disabled]="savingPassword()">{{ savingPassword() ? 'Updating…' : 'Update password' }}</button>
+    </form>
+
+    <!-- Notifications -->
+    <section class="rounded-2xl border border-neutral-200 p-6">
+      <h2 class="text-lg font-semibold">Notifications</h2>
+      <p class="mt-1 text-sm text-neutral-600">Choose what appears in your notification centre.</p>
+      <ul class="mt-4 divide-y divide-neutral-100">
+        @for (row of notificationRows(); track row.key) {
+          <li class="flex items-center justify-between gap-4 py-3.5">
+            <span><span class="block text-sm font-medium">{{ row.label }}</span><span class="text-xs text-neutral-500">{{ row.hint }}</span></span>
+            <button type="button" role="switch" [attr.aria-checked]="u.notifications[row.key]" [attr.aria-label]="row.label" (click)="togglePref(row.key)" class="relative h-6 w-10 shrink-0 rounded-full transition" [class]="u.notifications[row.key] ? 'bg-ink' : 'bg-neutral-300'">
+              <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition" [class.translate-x-4]="u.notifications[row.key]"></span>
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="mt-4 rounded-xl bg-neutral-50 p-4">
+        <p class="text-sm font-medium">Also send to</p>
+        <div class="mt-2 flex flex-wrap gap-5 text-sm">
+          <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" [checked]="u.notifications.email" (change)="togglePref('email')" class="size-4 rounded accent-ink" /> Email</label>
+          <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" [checked]="u.notifications.sms" (change)="togglePref('sms')" class="size-4 rounded accent-ink" /> SMS</label>
+        </div>
+        <p class="mt-2 text-xs text-neutral-500">Order, shipping and account emails are sent to your sign-in address. SMS isn’t available yet — your choice is saved for when it is.</p>
+      </div>
+    </section>
+
+    <!-- Addresses -->
+    @if (isBuyer()) {
+      <section class="rounded-2xl border border-neutral-200 p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold">Delivery addresses</h2>
+            <p class="mt-1 text-sm text-neutral-600">Saved addresses appear at checkout.</p>
+          </div>
+          @if (!editingAddress()) {
+            <button type="button" (click)="editAddress()" class="btn-outline px-4 py-2"><app-icon name="plus" class="size-4" /> Add address</button>
+          }
+        </div>
+
+        @if (editingAddress()) {
+          <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" class="animate-fade-in mt-5 grid gap-4 rounded-xl bg-neutral-50 p-5 sm:grid-cols-2" novalidate>
+            <label><span class="label">Label</span><input formControlName="label" class="input" placeholder="Home, Work…" /></label>
+            <label><span class="label">Recipient name</span><input formControlName="fullName" class="input" [class.input-error]="invalid('fullName')" /></label>
+            <label><span class="label">Phone</span><input formControlName="phone" type="tel" class="input" [class.input-error]="invalid('phone')" placeholder="024 123 4567" /></label>
+            <label><span class="label">Region</span><select formControlName="region" class="input">@for (r of regions; track r) {<option [value]="r">{{ r }}</option>}</select></label>
+            <label><span class="label">City / town</span><input formControlName="city" class="input" [class.input-error]="invalid('city')" /></label>
+            <label><span class="label">GhanaPost GPS <span class="font-normal text-neutral-400">(optional)</span></span><input formControlName="gps" class="input uppercase" [class.input-error]="invalid('gps')" placeholder="GA-123-4567" /></label>
+            <label class="sm:col-span-2"><span class="label">Street address &amp; landmark</span><input formControlName="street" class="input" [class.input-error]="invalid('street')" /></label>
+            <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" formControlName="isDefault" class="size-4 rounded accent-ink" /> Use as my default address</label>
+            <div class="flex gap-2 sm:col-span-2">
+              <button type="submit" class="btn-primary px-5 py-2.5">Save address</button>
+              <button type="button" (click)="editingAddress.set(null)" class="btn-ghost px-4 py-2.5">Cancel</button>
+            </div>
+          </form>
+        }
+
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+          @for (a of u.addresses; track a.id) {
+            <li class="rounded-xl border p-4 text-sm" [class]="a.isDefault ? 'border-ink' : 'border-neutral-200'">
+              <div class="flex items-center justify-between">
+                <p class="font-semibold">{{ a.label }} @if (a.isDefault) {<span class="ml-1 rounded-full bg-ink px-2 py-0.5 text-[10px] text-white">Default</span>}</p>
+                <div class="flex gap-1">
+                  <button type="button" (click)="editAddress(a)" class="rounded-full p-1.5 hover:bg-neutral-100" aria-label="Edit address"><app-icon name="pencil" class="size-4" /></button>
+                  <button type="button" (click)="deleteAddress(a)" class="rounded-full p-1.5 text-red-700 hover:bg-red-50" aria-label="Delete address"><app-icon name="trash" class="size-4" /></button>
+                </div>
+              </div>
+              <p class="mt-1 text-neutral-700">{{ a.fullName }} · {{ a.phone }}</p>
+              <p class="text-neutral-600">{{ a.street }}, {{ a.city }}, {{ a.region }}@if (a.gps) { · {{ a.gps }}}</p>
+              @if (!a.isDefault) {
+                <button type="button" (click)="setDefault(a)" class="mt-2 text-xs font-semibold underline">Make default</button>
+              }
+            </li>
+          } @empty {
+            @if (!editingAddress()) {
+              <li class="text-sm text-neutral-500 sm:col-span-2">No saved addresses yet.</li>
+            }
+          }
+        </ul>
+      </section>
+
+      <!-- Preferences -->
+      <section class="rounded-2xl border border-neutral-200 p-6">
+        <h2 class="text-lg font-semibold">Shopping preferences</h2>
+        <div class="mt-4 space-y-4">
+          <label class="flex items-center justify-between gap-4">
+            <span><span class="block text-sm font-medium">Hide sold-out items</span><span class="text-xs text-neutral-500">Applies to shop pages and search results</span></span>
+            <button type="button" role="switch" [attr.aria-checked]="u.preferences.hideSoldOut" (click)="setPreference('hideSoldOut', !u.preferences.hideSoldOut)" class="relative h-6 w-10 shrink-0 rounded-full transition" [class]="u.preferences.hideSoldOut ? 'bg-ink' : 'bg-neutral-300'">
+              <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition" [class.translate-x-4]="u.preferences.hideSoldOut"></span>
+            </button>
+          </label>
+          <label class="flex flex-wrap items-center justify-between gap-4">
+            <span><span class="block text-sm font-medium">I mostly shop</span><span class="text-xs text-neutral-500">Tunes your recommendations</span></span>
+            <select class="input w-auto" [ngModel]="u.preferences.preferredDepartment" (ngModelChange)="setPreference('preferredDepartment', $event)">
+              <option value="all">Everything</option>
+              <option value="women">Women's fashion</option>
+              <option value="men">Men's fashion</option>
+              <option value="unisex">Unisex</option>
+              <option value="tech">Tech &amp; electronics</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    }
+  </div>
+}

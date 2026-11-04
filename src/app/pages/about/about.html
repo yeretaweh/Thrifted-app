@@ -1,5 +1,40 @@
-<section class="max-w-5xl mx-auto px-4 py-12 space-y-4">
-  <h1 class="text-3xl font-bold">About Us</h1>
-  <p class="text-gray-600">We are a modern ecommerce store focused on great products and delightful shopping experiences.</p>
-  <p class="text-gray-600">This page can include your brand story, mission, values, and team images.</p>
+<section class="on-media relative">
+  <app-smart-img [src]="hero" alt="Inside a thrift store" [eager]="true" class="h-80 sm:h-[420px]" />
+  <div class="absolute inset-0 bg-black/50"></div>
+  <div class="container-page absolute inset-0 flex flex-col justify-center text-white">
+    <p class="text-xs font-semibold tracking-[0.25em] uppercase opacity-80">About Taweh Shops</p>
+    <h1 class="heading-display mt-3 max-w-2xl text-5xl sm:text-6xl">Giving great clothes a second life</h1>
+  </div>
+</section>
+
+<section class="container-page mt-16 grid items-center gap-12 lg:grid-cols-2">
+  <div>
+    <p class="eyebrow">Our story</p>
+    <h2 class="heading-display mt-2 text-4xl">Born in Accra's thrift markets</h2>
+    <p class="mt-4 leading-relaxed text-neutral-700">
+      Ghana is home to one of the world's largest second-hand clothing markets. Hidden in every bale are incredible pieces — vintage denim, designer bags, barely-worn sneakers — but finding them takes time, patience and a lot of digging.
+    </p>
+    <p class="mt-4 leading-relaxed text-neutral-700">
+      Taweh Shops brings the best of that world online. We partner with trusted thrifters and vintage dealers who clean, grade and photograph every item, so you can shop pre-loved fashion with the confidence of buying new.
+    </p>
+    <div class="mt-8 grid grid-cols-3 gap-4">
+      <div><p class="text-3xl font-bold">{{ sellerCount() }}</p><p class="text-sm text-neutral-600">Curated seller shops</p></div>
+      <div><p class="text-3xl font-bold">{{ totalSales().toLocaleString() }}+</p><p class="text-sm text-neutral-600">Items rehomed</p></div>
+      <div><p class="text-3xl font-bold">16</p><p class="text-sm text-neutral-600">Regions served</p></div>
+    </div>
+  </div>
+  <app-smart-img [src]="story" alt="Knitwear on a rail" class="aspect-[4/5] rounded-3xl" />
+</section>
+
+<section class="container-page mt-20">
+  <h2 class="heading-display text-4xl">What we stand for</h2>
+  <div class="mt-8 grid gap-5 sm:grid-cols-3">
+    <div class="rounded-2xl bg-paper p-6"><app-icon name="shield" class="size-7 text-brand-600" /><p class="mt-4 font-semibold">Honest grading</p><p class="mt-1 text-sm text-neutral-600">Five clear condition grades, with flaws photographed and described. No surprises.</p></div>
+    <div class="rounded-2xl bg-paper p-6"><app-icon name="recycle" class="size-7 text-brand-600" /><p class="mt-4 font-semibold">Circular fashion</p><p class="mt-1 text-sm text-neutral-600">Every purchase keeps a garment in use and out of landfill or the ocean.</p></div>
+    <div class="rounded-2xl bg-paper p-6"><app-icon name="store" class="size-7 text-brand-600" /><p class="mt-4 font-semibold">Local sellers</p><p class="mt-1 text-sm text-neutral-600">We help independent Ghanaian traders reach shoppers nationwide.</p></div>
+  </div>
+  <div class="mt-12 flex flex-wrap gap-3">
+    <a routerLink="/shop" class="btn-primary">Start shopping</a>
+    <a routerLink="/help/sell" class="btn-outline">Become a seller</a>
+  </div>
 </section>

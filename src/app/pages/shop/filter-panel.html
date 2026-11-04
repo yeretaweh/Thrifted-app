@@ -1,0 +1,170 @@
+@let f = facets();
+@let s = state();
+
+<ng-template #sectionHeader let-id="id" let-title="title" let-count="count">
+  <button type="button" (click)="toggleSection(id)" class="flex w-full items-center justify-between py-4 text-left text-sm font-semibold" [attr.aria-expanded]="isOpen(id)">
+    <span>{{ title }} @if (count) {<span class="ml-1 rounded-full bg-ink px-1.5 py-0.5 text-[10px] text-white">{{ count }}</span>}</span>
+    <app-icon [name]="isOpen(id) ? 'minus' : 'plus'" class="size-4" />
+  </button>
+</ng-template>
+
+<div class="divide-y divide-neutral-200 border-y border-neutral-200">
+  <div class="space-y-3 py-4">
+    <label class="flex cursor-pointer items-center justify-between text-sm">
+      <span class="font-medium">In stock only</span>
+      <input type="checkbox" role="switch" [checked]="s.inStock" (change)="changed.emit({ inStock: !s.inStock })" class="peer sr-only" />
+      <span class="relative h-6 w-10 rounded-full bg-neutral-300 transition peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+    </label>
+    <label class="flex cursor-pointer items-center justify-between text-sm">
+      <span class="font-medium">On sale</span>
+      <input type="checkbox" role="switch" [checked]="s.onSale" (change)="changed.emit({ onSale: !s.onSale })" class="peer sr-only" />
+      <span class="relative h-6 w-10 rounded-full bg-neutral-300 transition peer-checked:bg-sale peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+    </label>
+  </div>
+
+  @if (showDepartments() && f.departments.length > 1) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'dept', title: 'Gender', count: s.departments.length }" />
+      @if (isOpen('dept')) {
+        <div class="space-y-1 pb-4">
+          @for (d of f.departments; track d.value) {
+            <label class="flex cursor-pointer items-center gap-3 rounded-md py-1.5 text-sm" [class.opacity-40]="!d.count && !has('departments', d.value)">
+              <input type="checkbox" [checked]="has('departments', d.value)" (change)="toggle('departments', d.value)" class="size-4 rounded accent-ink" />
+              <span class="flex-1">{{ d.label }}</span><span class="text-xs text-neutral-400">{{ d.count }}</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (showCategories() && f.categories.length > 1) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'cat', title: 'Category', count: s.categories.length }" />
+      @if (isOpen('cat')) {
+        <div class="max-h-72 space-y-1 overflow-y-auto pb-4">
+          @for (c of f.categories; track c.value) {
+            <label class="flex cursor-pointer items-center gap-3 py-1.5 text-sm" [class.opacity-40]="!c.count && !has('categories', c.value)">
+              <input type="checkbox" [checked]="has('categories', c.value)" (change)="toggle('categories', c.value)" class="size-4 rounded accent-ink" />
+              <span class="flex-1">{{ c.label }}</span><span class="text-xs text-neutral-400">{{ c.count }}</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (f.sizes.length) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'size', title: sizeTitle(), count: s.sizes.length }" />
+      @if (isOpen('size')) {
+        <div class="space-y-4 pb-5">
+          @for (g of sizeGroups(); track g.label) {
+            <div>
+              @if (sizeGroups().length > 1) {
+                <p class="mb-2 text-xs text-neutral-500">{{ g.label }}</p>
+              }
+              <div class="grid gap-1.5" [class]="g.label === 'Options' ? 'grid-cols-2' : 'grid-cols-4'">
+                @for (sz of g.values; track sz.value) {
+                  <button
+                    type="button"
+                    (click)="toggle('sizes', sz.value)"
+                    [disabled]="!sz.count && !has('sizes', sz.value)"
+                    class="min-h-9 truncate rounded-md border px-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:border-neutral-100 disabled:text-neutral-300"
+                    [class]="has('sizes', sz.value) ? 'border-ink bg-ink text-white' : 'border-neutral-300 hover:border-ink'"
+                    [attr.aria-pressed]="has('sizes', sz.value)"
+                    [attr.title]="sz.count + ' items'"
+                  >{{ sz.label.replace('EU ', '') }}</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <section>
+    <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'price', title: 'Price', count: s.min != null || s.max != null ? 1 : 0 }" />
+    @if (isOpen('price')) {
+      <div class="space-y-1 pb-4">
+        @for (b of bands; track b.label) {
+          <label class="flex cursor-pointer items-center gap-3 py-1.5 text-sm">
+            <input type="radio" name="price-band" [checked]="bandActive(b)" (click)="setBand(b)" class="size-4 accent-ink" />
+            {{ b.label }}
+          </label>
+        }
+        <form (submit)="$event.preventDefault(); applyPrice()" class="flex items-center gap-2 pt-2">
+          <input type="number" min="0" [ngModel]="minInput()" (ngModelChange)="minInput.set($event)" name="min" [placeholder]="'Min ' + (f.priceRange.min | money)" class="input px-2.5 py-2 text-xs" aria-label="Minimum price" />
+          <span class="text-neutral-400">–</span>
+          <input type="number" min="0" [ngModel]="maxInput()" (ngModelChange)="maxInput.set($event)" name="max" [placeholder]="'Max ' + (f.priceRange.max | money)" class="input px-2.5 py-2 text-xs" aria-label="Maximum price" />
+          <button type="submit" class="btn-primary shrink-0 px-3 py-2 text-xs">Go</button>
+        </form>
+      </div>
+    }
+  </section>
+
+  @if (f.colors.length) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'color', title: 'Colour', count: s.colors.length }" />
+      @if (isOpen('color')) {
+        <div class="grid grid-cols-2 gap-1 pb-4">
+          @for (c of f.colors; track c.value) {
+            <button type="button" (click)="toggle('colors', c.value)" class="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-sm transition hover:bg-neutral-50" [class.font-semibold]="has('colors', c.value)" [attr.aria-pressed]="has('colors', c.value)">
+              <span class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/10" [style.background]="c.hex" [class]="has('colors', c.value) ? 'ring-2 ring-ink ring-offset-1' : ''">
+                @if (has('colors', c.value)) {
+                  <app-icon name="check" class="size-3 text-white mix-blend-difference" />
+                }
+              </span>
+              <span class="flex-1 truncate">{{ c.label }}</span><span class="text-xs text-neutral-400">{{ c.count }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (f.brands.length) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'brand', title: 'Brand', count: s.brands.length }" />
+      @if (isOpen('brand')) {
+        <div class="pb-4">
+          @if (f.brands.length > 8) {
+            <input type="search" [ngModel]="brandQuery()" (ngModelChange)="brandQuery.set($event)" placeholder="Search brands" class="input mb-2 py-2 text-xs" aria-label="Search brands" />
+          }
+          <div class="max-h-72 space-y-1 overflow-y-auto">
+            @for (b of visibleBrands(); track b.value) {
+              <label class="flex cursor-pointer items-center gap-3 py-1.5 text-sm" [class.opacity-40]="!b.count && !has('brands', b.value)">
+                <input type="checkbox" [checked]="has('brands', b.value)" (change)="toggle('brands', b.value)" class="size-4 rounded accent-ink" />
+                <span class="flex-1 truncate">{{ b.label }}</span><span class="text-xs text-neutral-400">{{ b.count }}</span>
+              </label>
+            } @empty {
+              <p class="py-2 text-xs text-neutral-500">No brands match “{{ brandQuery() }}”.</p>
+            }
+          </div>
+          @if (!brandQuery() && f.brands.length > 8) {
+            <button type="button" (click)="showAllBrands.set(!showAllBrands())" class="mt-2 text-xs font-semibold underline underline-offset-4">
+              {{ showAllBrands() ? 'Show fewer' : 'Show all ' + f.brands.length + ' brands' }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (f.conditions.length) {
+    <section>
+      <ng-container *ngTemplateOutlet="sectionHeader; context: { id: 'cond', title: 'Condition', count: s.conditions.length }" />
+      @if (isOpen('cond')) {
+        <div class="space-y-1 pb-4">
+          @for (c of f.conditions; track c.value) {
+            <label class="flex cursor-pointer items-center gap-3 py-1.5 text-sm" [class.opacity-40]="!c.count && !has('conditions', c.value)">
+              <input type="checkbox" [checked]="has('conditions', c.value)" (change)="toggle('conditions', c.value)" class="size-4 rounded accent-ink" />
+              <span class="flex-1">{{ c.label }}</span><span class="text-xs text-neutral-400">{{ c.count }}</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

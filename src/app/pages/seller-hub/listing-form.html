@@ -1,0 +1,190 @@
+@let v = f();
+<a routerLink="/seller-hub/listings" class="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-ink"><app-icon name="chevron-left" class="size-4" /> Listings</a>
+<h1 class="heading-display mt-3 text-4xl">New listing</h1>
+<p class="mt-1 text-sm text-neutral-600">Clear photos and honest condition notes sell items faster.</p>
+
+@if (errors().length) {
+  <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+    <p class="font-semibold">Please fix the following:</p>
+    <ul class="mt-1 list-inside list-disc">
+      @for (e of errors(); track e) {
+        <li>{{ e }}</li>
+      }
+    </ul>
+  </div>
+}
+
+<form (submit)="$event.preventDefault(); submit()" class="mt-6 grid gap-8 xl:grid-cols-[1fr_300px]" novalidate>
+  <div class="space-y-6">
+    <!-- Photos -->
+    <section class="rounded-2xl border border-neutral-200 p-6">
+      <h2 class="font-semibold">Photos <span class="text-sm font-normal text-neutral-500">({{ photos().length }}/4)</span></h2>
+      <p class="mt-1 text-xs text-neutral-500">The first photo is your cover. Use natural light and a plain background.</p>
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        @for (src of photos(); track src; let i = $index) {
+          <div class="group relative overflow-hidden rounded-xl">
+            <img [src]="src" alt="" class="no-dim aspect-[4/5] w-full object-cover" />
+            @if (i === 0) {
+              <span class="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">Cover</span>
+            }
+            <div class="absolute inset-x-2 bottom-2 flex justify-between opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
+              <div class="flex gap-1">
+                @if (i > 0) {
+                  <button type="button" (click)="movePhoto(i, -1)" class="rounded-full bg-white/95 p-1.5 shadow" aria-label="Move left"><app-icon name="chevron-left" class="size-3.5" /></button>
+                }
+                @if (i < photos().length - 1) {
+                  <button type="button" (click)="movePhoto(i, 1)" class="rounded-full bg-white/95 p-1.5 shadow" aria-label="Move right"><app-icon name="chevron-right" class="size-3.5" /></button>
+                }
+              </div>
+              <button type="button" (click)="removePhoto(i)" class="rounded-full bg-white/95 p-1.5 text-red-700 shadow" aria-label="Remove photo"><app-icon name="trash" class="size-3.5" /></button>
+            </div>
+          </div>
+        }
+        @if (photos().length < 4) {
+          <label class="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 text-sm text-neutral-500 transition hover:border-ink hover:text-ink">
+            @if (uploading()) {
+              <span class="size-6 animate-spin rounded-full border-2 border-neutral-300 border-t-ink"></span> Processing…
+            } @else {
+              <app-icon name="camera" class="size-7" /> Add photos
+            }
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" (change)="onPhotos($event)" [disabled]="uploading()" />
+          </label>
+        }
+      </div>
+    </section>
+
+    <!-- Basics -->
+    <section class="grid gap-4 rounded-2xl border border-neutral-200 p-6 sm:grid-cols-2">
+      <h2 class="font-semibold sm:col-span-2">Details</h2>
+      <label class="sm:col-span-2"><span class="label">Title</span><input class="input" [ngModel]="v.title" (ngModelChange)="set('title', $event)" name="title" maxlength="80" placeholder="e.g. iPhone 13 Pro 256GB, Sierra Blue" /></label>
+      <label><span class="label">Brand</span><input class="input" [ngModel]="v.brand" (ngModelChange)="set('brand', $event)" name="brand" placeholder="e.g. Apple, Levi's, Unbranded" /></label>
+      @if (isTech()) {
+        <label><span class="label">Model <span class="font-normal text-neutral-400">(optional)</span></span><input class="input" [ngModel]="v.model" (ngModelChange)="set('model', $event)" name="model" maxlength="80" placeholder="e.g. iPhone 13 Pro, HM-2210, 55UQ7500" /></label>
+        <label><span class="label">Warranty <span class="font-normal text-neutral-400">(optional)</span></span><input class="input" [ngModel]="v.warranty" (ngModelChange)="set('warranty', $event)" name="warranty" maxlength="200" placeholder="e.g. 3-month seller warranty" /></label>
+      }
+      <label><span class="label">Department</span>
+        <select class="input" [ngModel]="v.department" (ngModelChange)="setDepartment($event)" name="dept">
+          @for (d of departments; track d.slug) {
+            <option [value]="d.slug">{{ d.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="sm:col-span-2"><span class="label">Category</span>
+        <select class="input" [ngModel]="v.category" (ngModelChange)="set('category', $event); set('subcategories', [])" name="category">
+          <option value="">Choose a category…</option>
+          @for (c of categories(); track c.slug) {
+            <option [value]="c.slug">{{ c.label }}</option>
+          }
+        </select>
+      </label>
+      @if (subcategories().length) {
+        <div class="sm:col-span-2">
+          <p class="label">Subcategories <span class="font-normal text-neutral-400">(choose all that apply)</span></p>
+          <div class="flex flex-wrap gap-2">
+            @for (s of subcategories(); track s.slug) {
+              <button type="button" (click)="toggle('subcategories', s.slug)" class="chip" [class]="v.subcategories.includes(s.slug) ? 'border-ink bg-ink text-white hover:text-white' : ''">{{ s.label }}</button>
+            }
+          </div>
+        </div>
+      }
+      <label class="sm:col-span-2"><span class="label">Description</span><textarea class="input min-h-28" [ngModel]="v.description" (ngModelChange)="set('description', $event)" name="desc" maxlength="1500" placeholder="Fit, features, what's included, why you're selling…"></textarea></label>
+      <label class="sm:col-span-2"><span class="label">Material / build <span class="font-normal text-neutral-400">(optional)</span></span><input class="input" [ngModel]="v.material" (ngModelChange)="set('material', $event)" name="material" /></label>
+    </section>
+
+    <!-- Condition & price -->
+    <section class="grid gap-4 rounded-2xl border border-neutral-200 p-6 sm:grid-cols-2">
+      <h2 class="font-semibold sm:col-span-2">Condition &amp; price</h2>
+      <div class="sm:col-span-2">
+        <p class="label">Condition</p>
+        <div class="grid gap-2 sm:grid-cols-5">
+          @for (c of conditions; track c.slug) {
+            <button type="button" (click)="set('condition', c.slug)" class="rounded-xl border p-3 text-left text-xs transition" [class]="v.condition === c.slug ? 'border-ink ring-1 ring-ink' : 'border-neutral-200 hover:border-neutral-400'" [attr.aria-pressed]="v.condition === c.slug">
+              <span class="block text-sm font-semibold">{{ c.label }}</span><span class="text-neutral-500">{{ c.description }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <label class="sm:col-span-2"><span class="label">Condition notes <span class="font-normal text-neutral-400">(flaws, battery health…)</span></span><input class="input" [ngModel]="v.conditionNote" (ngModelChange)="set('conditionNote', $event)" name="note" /></label>
+      <label><span class="label">Price (GH₵)</span><input type="number" min="1" class="input" [ngModel]="v.price" (ngModelChange)="set('price', $event)" name="price" /></label>
+      <label><span class="label">Original price <span class="font-normal text-neutral-400">(optional)</span></span><input type="number" min="0" class="input" [ngModel]="v.originalPrice" (ngModelChange)="set('originalPrice', $event)" name="was" /></label>
+    </section>
+
+    <!-- Options & stock -->
+    <section class="rounded-2xl border border-neutral-200 p-6">
+      <h2 class="font-semibold">{{ isTech() ? 'Options & stock' : 'Sizes & stock' }}</h2>
+      @if (isTech()) {
+        <label class="mt-4 block max-w-xs"><span class="label">Option name</span><input class="input" [ngModel]="v.optionLabel" (ngModelChange)="set('optionLabel', $event)" name="optlabel" placeholder="Storage, Capacity, Screen size…" /></label>
+        <div class="mt-4 space-y-2">
+          @for (r of v.variants; track $index; let i = $index) {
+            <div class="flex items-center gap-2">
+              <input class="input flex-1" [ngModel]="r.label" (ngModelChange)="updateRow('variants', i, { label: $event })" [name]="'vl' + i" placeholder="e.g. 128GB (leave blank for a single option)" />
+              <input type="number" min="0" class="input w-24" [ngModel]="r.stock" (ngModelChange)="updateRow('variants', i, { stock: $event })" [name]="'vs' + i" aria-label="Stock" />
+              @if (v.variants.length > 1) {
+                <button type="button" (click)="removeRow('variants', i)" class="rounded-full p-2 hover:bg-neutral-100" aria-label="Remove option"><app-icon name="x" class="size-4" /></button>
+              }
+            </div>
+          }
+          <button type="button" (click)="addRow('variants')" class="text-sm font-semibold underline">+ Add option</button>
+        </div>
+      } @else {
+        <label class="mt-4 block max-w-xs"><span class="label">Sizing</span>
+          <select class="input" [ngModel]="v.sizeSystem" (ngModelChange)="set('sizeSystem', $event); set('stock', {})" name="system">
+            @for (s of fashionSystems; track s.id) {
+              <option [value]="s.id">{{ s.label }}</option>
+            }
+          </select>
+        </label>
+        <div class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          @for (label of sizeRange(); track label) {
+            <label class="rounded-xl border border-neutral-200 p-2.5 text-center"><span class="block text-xs font-semibold">{{ label }}</span><input type="number" min="0" class="input mt-1 px-2 py-1 text-center" [ngModel]="v.stock[label] || 0" (ngModelChange)="setStock(label, $event)" [name]="'st' + label" [attr.aria-label]="'Stock for ' + label" /></label>
+          }
+        </div>
+        <p class="mt-2 text-xs text-neutral-500">Sizes left at 0 show as unavailable on your listing.</p>
+      }
+      <p class="label mt-6">Colours</p>
+      <div class="flex flex-wrap gap-2">
+        @for (c of colorNames; track c) {
+          <button type="button" (click)="toggle('colors', c)" class="chip text-xs" [class]="v.colors.includes(c) ? 'border-ink bg-ink text-white hover:text-white' : ''" [attr.aria-pressed]="v.colors.includes(c)">{{ c }}</button>
+        }
+      </div>
+    </section>
+
+    @if (isTech()) {
+      <section class="rounded-2xl border border-neutral-200 p-6">
+        <h2 class="font-semibold">Specifications</h2>
+        <div class="mt-4 space-y-2">
+          @for (r of v.specs; track $index; let i = $index) {
+            <div class="flex items-center gap-2">
+              <input class="input w-40" [ngModel]="r.label" (ngModelChange)="updateRow('specs', i, { label: $event })" [name]="'sl' + i" placeholder="e.g. Battery health" />
+              <input class="input flex-1" [ngModel]="r.value" (ngModelChange)="updateRow('specs', i, { value: $event })" [name]="'sv' + i" placeholder="e.g. 91%" />
+              <button type="button" (click)="removeRow('specs', i)" class="rounded-full p-2 hover:bg-neutral-100" aria-label="Remove spec"><app-icon name="x" class="size-4" /></button>
+            </div>
+          }
+          <button type="button" (click)="addRow('specs')" class="text-sm font-semibold underline">+ Add specification</button>
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- Preview -->
+  <aside class="xl:sticky xl:top-36 xl:self-start">
+    <p class="label">Preview</p>
+    <div class="rounded-2xl border border-neutral-200 p-3">
+      <div class="aspect-[4/5] overflow-hidden rounded-xl bg-neutral-100">
+        @if (photos()[0]; as cover) {
+          <img [src]="cover" alt="" class="no-dim size-full object-cover" />
+        } @else {
+          <div class="flex size-full items-center justify-center text-neutral-400"><app-icon name="camera" class="size-10" /></div>
+        }
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <span class="truncate text-[11px] font-semibold tracking-[0.14em] text-neutral-500 uppercase">{{ v.brand || 'Brand' }}</span>
+        <app-condition-badge [condition]="v.condition" />
+      </div>
+      <p class="mt-1 line-clamp-2 text-sm">{{ v.title || 'Your listing title' }}</p>
+      <p class="mt-1 font-bold" [class.text-sale]="v.originalPrice">{{ (v.price || 0) | money }} @if (v.originalPrice) {<span class="text-xs font-normal text-neutral-400 line-through">{{ v.originalPrice | money }}</span>}</p>
+    </div>
+    <button type="submit" class="btn-primary mt-4 w-full py-3.5" [disabled]="saving()">{{ saving() ? "Uploading photos and publishing…" : "Publish listing" }}</button>
+    <p class="mt-2 text-center text-xs text-neutral-500">Listings go live immediately. You can pause or edit them any time.</p>
+  </aside>
+</form>

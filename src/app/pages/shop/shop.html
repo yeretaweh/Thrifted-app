@@ -1,0 +1,207 @@
+@if (notFound()) {
+  <section class="container-page py-24 text-center">
+    <p class="eyebrow">404</p>
+    <h1 class="heading-display mt-2 text-5xl">We couldn't find that section</h1>
+    <p class="mt-3 text-neutral-600">The category or collection you're looking for doesn't exist or has moved.</p>
+    <div class="mt-8 flex justify-center gap-3">
+      <a routerLink="/shop/women" class="btn-primary">Shop Women</a>
+      <a routerLink="/shop/men" class="btn-outline">Shop Men</a>
+    </div>
+  </section>
+} @else {
+  <!-- Collection banner -->
+  @if (bannerImage(); as img) {
+    <section class="on-media relative">
+      <app-smart-img [src]="img" [alt]="heading()" [eager]="true" class="h-56 sm:h-72 lg:h-80" />
+      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent"></div>
+      <div class="container-page absolute inset-0 flex flex-col justify-end pb-8 text-white sm:pb-10">
+        <nav class="mb-3 text-xs text-white/70" aria-label="Breadcrumb">
+          @for (c of crumbs(); track c.label; let last = $last) {
+            @if (c.link) {
+              <a [routerLink]="c.link" class="hover:text-white">{{ c.label }}</a>
+            } @else {
+              <span class="text-white">{{ c.label }}</span>
+            }
+            @if (!last) {
+              <span class="mx-1.5">/</span>
+            }
+          }
+        </nav>
+        <h1 class="heading-display text-5xl sm:text-6xl">{{ heading() }}</h1>
+        @if (description()) {
+          <p class="mt-2 max-w-lg text-sm text-white/85 sm:text-base">{{ description() }}</p>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="container-page pt-6 sm:pt-8">
+      <nav class="mb-4 text-xs text-neutral-500" aria-label="Breadcrumb">
+        @for (c of crumbs(); track c.label; let last = $last) {
+          @if (c.link) {
+            <a [routerLink]="c.link" class="hover:text-ink">{{ c.label }}</a>
+          } @else {
+            <span class="text-ink">{{ c.label }}</span>
+          }
+          @if (!last) {
+            <span class="mx-1.5">/</span>
+          }
+        }
+      </nav>
+      <h1 class="heading-display text-4xl sm:text-5xl">{{ heading() }}</h1>
+      @if (description()) {
+        <p class="mt-2 max-w-2xl text-neutral-600">{{ description() }}</p>
+      }
+    </section>
+  }
+
+  <!-- Department category strip -->
+  @if (deptDef()) {
+    <section class="container-page mt-6">
+      <div class="scrollbar-none -mx-4 flex gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <a [routerLink]="['/shop', deptDef()!.slug]" class="group flex w-20 shrink-0 flex-col items-center gap-2 text-center">
+          <span class="flex size-20 items-center justify-center rounded-full border-2 bg-neutral-100 text-xs font-semibold transition" [class]="!category() ? 'border-ink' : 'border-transparent group-hover:border-neutral-300'">All</span>
+          <span class="text-xs leading-tight" [class.font-semibold]="!category()">View all</span>
+        </a>
+        @for (c of deptCategories(); track c.slug) {
+          <a [routerLink]="['/shop', deptDef()!.slug, c.slug]" class="group flex shrink-0 flex-col items-center gap-2 text-center" [class]="deptDef()!.slug === 'tech' ? 'w-28' : 'w-20'">
+            <span class="block size-20 overflow-hidden rounded-full border-2 p-0.5 transition" [class]="category() === c.slug ? 'border-ink' : 'border-transparent group-hover:border-neutral-300'">
+              <img [src]="c.image" alt="" loading="lazy" class="size-full rounded-full object-cover" />
+            </span>
+            <span class="text-xs leading-tight" [class.font-semibold]="category() === c.slug">{{ c.label }}</span>
+          </a>
+        }
+      </div>
+      @if (categoryDef()?.subcategories; as subs) {
+        <div class="scrollbar-none mt-4 flex gap-2 overflow-x-auto pb-1">
+          <a [routerLink]="['/shop', deptDef()!.slug, category()]" class="chip shrink-0" [class]="!sub() ? 'border-ink bg-ink text-white hover:text-white' : ''">All {{ categoryDef()!.label }}</a>
+          @for (s of subs; track s.slug) {
+            <a [routerLink]="['/shop', deptDef()!.slug, category(), s.slug]" class="chip shrink-0" [class]="sub() === s.slug ? 'border-ink bg-ink text-white hover:text-white' : ''">{{ s.label }}</a>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <div #resultsTop class="container-page scroll-mt-32 pt-6 pb-4">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+      <p class="text-sm text-neutral-600" aria-live="polite">{{ rangeLabel() }}</p>
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="filtersOpen.set(true)" class="btn-outline px-4 py-2.5 lg:hidden">
+          <app-icon name="sliders" class="size-4" /> Filters
+          @if (activeChips().length) {
+            <span class="rounded-full bg-ink px-1.5 text-[10px] text-white">{{ activeChips().length }}</span>
+          }
+        </button>
+        <label class="relative">
+          <span class="sr-only">Sort by</span>
+          <select
+            [value]="currentSort() ?? (q() ? 'relevance' : '')"
+            (change)="setSort($any($event.target).value)"
+            class="h-[42px] appearance-none rounded-full border border-neutral-300 bg-white pr-10 pl-4 text-sm font-medium hover:border-ink focus:border-ink focus:outline-none"
+          >
+            @if (q()) {
+              <option value="relevance">Sort: Best match</option>
+            } @else {
+              <option value="">Sort: {{ collectionDef()?.defaultSort ? 'Default' : 'Recommended' }}</option>
+            }
+            @for (o of sortOptions; track o.value) {
+              @if (o.value !== 'featured') {
+                <option [value]="o.value">Sort: {{ o.label }}</option>
+              }
+            }
+          </select>
+          <app-icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2" />
+        </label>
+      </div>
+    </div>
+
+    @if (activeChips().length) {
+      <div class="flex flex-wrap items-center gap-2 pt-4">
+        @for (chip of activeChips(); track chip.label) {
+          <button type="button" (click)="updateFilters(chip.patch)" class="chip border-ink bg-ink text-white hover:bg-neutral-800 hover:text-white">
+            {{ chip.label }} <app-icon name="x" class="size-3.5" />
+          </button>
+        }
+        <button type="button" (click)="clearFilters()" class="px-2 text-sm font-medium underline underline-offset-4">Clear all</button>
+      </div>
+    }
+  </div>
+
+  <div class="container-page flex gap-10">
+    <aside class="hidden w-64 shrink-0 lg:block" aria-label="Filters">
+      <div class="sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto pr-2 pb-8">
+        <app-filter-panel [facets]="result().facets" [state]="filters()" [showCategories]="!category()" [showDepartments]="!deptDef()" (changed)="updateFilters($event)" />
+      </div>
+    </aside>
+
+    <div class="min-w-0 flex-1" [attr.aria-busy]="loading()">
+      @if (loadError()) {
+        <p class="mb-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">We couldn’t load these products: {{ loadError() }}</p>
+      }
+      @if (loading() && !pageItems().length) {
+        <div class="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+            <div class="aspect-[4/5] animate-pulse rounded-2xl bg-neutral-100"></div>
+          }
+        </div>
+      } @else if (pageItems().length) {
+        <div class="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 xl:grid-cols-4">
+          @for (p of pageItems(); track p.id; let i = $index) {
+            <app-product-card [product]="p" [eager]="i < 4" class="animate-fade-in" />
+          }
+        </div>
+        <div class="mt-14">
+          <app-pagination [page]="currentPage()" [totalPages]="totalPages()" (pageChange)="goToPage($event)" />
+          @if (totalPages() > 1) {
+            <p class="mt-3 text-center text-xs text-neutral-500">{{ rangeLabel() }}</p>
+          }
+        </div>
+      } @else {
+        <div class="flex flex-col items-center rounded-2xl bg-neutral-50 px-6 py-16 text-center">
+          <span class="flex size-14 items-center justify-center rounded-full bg-white shadow-sm"><app-icon name="search" class="size-6" /></span>
+          @if (activeChips().length) {
+            <h2 class="mt-5 text-xl font-semibold">No items match these filters</h2>
+            <p class="mt-2 max-w-md text-sm text-neutral-600">Thrift stock changes daily. Try removing a filter or widening your price range.</p>
+            <button type="button" (click)="clearFilters()" class="btn-primary mt-6">Clear all filters</button>
+          } @else if (q()) {
+            <h2 class="mt-5 text-xl font-semibold">We couldn't find anything for “{{ q() }}”</h2>
+            <p class="mt-2 max-w-md text-sm text-neutral-600">Check the spelling or try a broader term like “jacket”, “sneakers” or a brand name.</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-2">
+              @for (s of ['Dresses', 'Sneakers', 'Vintage', 'Nike', 'Leather']; track s) {
+                <a routerLink="/shop" [queryParams]="{ q: s }" class="chip">{{ s }}</a>
+              }
+            </div>
+          } @else {
+            <h2 class="mt-5 text-xl font-semibold">Nothing here right now</h2>
+            <p class="mt-2 max-w-md text-sm text-neutral-600">Our sellers list new pieces every day — check back soon or explore other categories.</p>
+            <a routerLink="/collections/new-arrivals" class="btn-primary mt-6">See new arrivals</a>
+          }
+        </div>
+        <app-product-rail title="Popular right now" eyebrow="You might like" [products]="fallback()" link="/collections/trending" class="mt-16" />
+      }
+    </div>
+  </div>
+
+  <!-- Mobile filters drawer -->
+  @if (filtersOpen()) {
+    <div class="fixed inset-0 z-[60] lg:hidden" (document:keydown.escape)="filtersOpen.set(false)">
+      <div class="animate-fade-in absolute inset-0 bg-black/50" (click)="filtersOpen.set(false)"></div>
+      <aside class="animate-slide-in-right absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-white" aria-label="Filters">
+        <div class="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
+          <h2 class="text-lg font-semibold">Filters</h2>
+          <button type="button" (click)="filtersOpen.set(false)" class="flex size-10 items-center justify-center rounded-full hover:bg-neutral-100" aria-label="Close filters">
+            <app-icon name="x" class="size-5" />
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5">
+          <app-filter-panel [facets]="result().facets" [state]="filters()" [showCategories]="!category()" [showDepartments]="!deptDef()" (changed)="updateFilters($event)" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 border-t border-neutral-200 p-4">
+          <button type="button" (click)="clearFilters()" class="btn-outline">Clear all</button>
+          <button type="button" (click)="filtersOpen.set(false)" class="btn-primary">Show {{ total() }} {{ total() === 1 ? 'item' : 'items' }}</button>
+        </div>
+      </aside>
+    </div>
+  }
+}

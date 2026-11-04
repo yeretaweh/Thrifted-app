@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-seed
+coverage
+uploads
+.local-db
+.env
+.env.*
+!.env.example
+test
+*.log
+prisma/seed-data/storefront-source

@@ -1,0 +1,106 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="heading-display text-4xl">Listings</h1>
+    <p class="mt-1 text-sm text-neutral-600">Edit prices and stock, mark items down, or pause them while you're away.</p>
+  </div>
+  <a routerLink="/seller-hub/listings/new" class="btn-primary px-4 py-2.5"><app-icon name="plus" class="size-4" /> New listing</a>
+</div>
+
+<div class="mt-6 flex flex-wrap items-center gap-3">
+  <div class="flex gap-2 overflow-x-auto">
+    @for (f of filters; track f.id) {
+      <button type="button" (click)="filter.set(f.id)" class="chip shrink-0" [class]="filter() === f.id ? 'border-ink bg-ink text-white hover:text-white' : ''">{{ f.label }} <span class="opacity-60">{{ counts()[f.id] }}</span></button>
+    }
+  </div>
+  <input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search your listings" class="input ml-auto w-full py-2 sm:w-64" aria-label="Search listings" />
+</div>
+
+<div class="mt-5 overflow-hidden rounded-2xl border border-neutral-200">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-neutral-50 text-xs tracking-wide text-neutral-500 uppercase max-md:hidden">
+      <tr><th class="px-4 py-3">Item</th><th class="px-4 py-3">Price</th><th class="px-4 py-3">Stock</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr>
+    </thead>
+    <tbody class="divide-y divide-neutral-100">
+      @for (p of visible(); track p.id) {
+        @let stock = products.totalStock(p);
+        <tr class="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-3 max-md:p-4">
+          <td class="px-4 py-3 max-md:w-full max-md:p-0">
+            <div class="flex items-center gap-3">
+              <img [src]="p.images[0].thumb" alt="" class="h-14 w-11 shrink-0 rounded-lg object-cover" />
+              <div class="min-w-0">
+                <a [routerLink]="['/products', p.id]" class="line-clamp-1 font-medium hover:underline">{{ p.title }}</a>
+                <p class="flex items-center gap-2 text-xs text-neutral-500">{{ p.brand }} <app-condition-badge [condition]="p.condition" /></p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3 max-md:p-0">
+            <span class="font-semibold" [class.text-sale]="p.originalPrice">{{ p.price | money }}</span>
+            @if (p.originalPrice) {
+              <span class="block text-xs text-neutral-400 line-through">{{ p.originalPrice | money }}</span>
+            }
+          </td>
+          <td class="px-4 py-3 max-md:p-0">
+            <span [class]="stock === 0 ? 'font-semibold text-red-700' : stock <= 2 ? 'font-semibold text-brand-600' : ''">{{ stock }}</span>
+            <span class="block text-xs text-neutral-500">{{ p.sizes.length }} {{ p.optionLabel.toLowerCase() }}{{ p.sizes.length === 1 ? '' : 's' }}</span>
+          </td>
+          <td class="px-4 py-3 max-md:p-0">
+            @if (p.status === 'removed') {
+              <span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700" [title]="p.moderationNote ?? ''">Removed by moderators</span>
+            } @else if (p.paused) {
+              <span class="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600">Paused</span>
+            } @else if (stock === 0) {
+              <span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Sold out</span>
+            } @else {
+              <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Live</span>
+            }
+          </td>
+          <td class="px-4 py-3 text-right max-md:ml-auto max-md:p-0">
+            <div class="flex justify-end gap-1">
+              <button type="button" (click)="edit(p)" class="rounded-full p-2 hover:bg-neutral-100" [attr.aria-label]="'Edit ' + p.title"><app-icon name="pencil" class="size-4" /></button>
+              <button type="button" (click)="togglePause(p)" class="rounded-full px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">{{ p.paused ? 'Resume' : 'Pause' }}</button>
+              <button type="button" (click)="remove(p)" class="rounded-full p-2 text-red-700 hover:bg-red-50" [attr.aria-label]="'Delete ' + p.title"><app-icon name="trash" class="size-4" /></button>
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5" class="px-6 py-14 text-center text-neutral-600">
+          @if (counts().all === 0) {
+            You haven't listed anything yet. <a routerLink="/seller-hub/listings/new" class="font-semibold underline">Create your first listing</a>.
+          } @else {
+            No listings match this view.
+          }
+        </td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (editing(); as e) {
+  <app-modal [label]="'Edit ' + e.product.title" (close)="editing.set(null)">
+    <form (submit)="$event.preventDefault(); save()" class="p-6 sm:p-8">
+      <div class="flex items-center gap-3 pr-8">
+        <img [src]="e.product.images[0].thumb" alt="" class="h-16 w-12 rounded-lg object-cover" />
+        <div><p class="eyebrow">{{ e.product.brand }}</p><p class="font-semibold">{{ e.product.title }}</p></div>
+      </div>
+      <div class="mt-6 grid grid-cols-2 gap-4">
+        <label><span class="label">Price (GH₵)</span><input type="number" min="1" step="1" class="input" [ngModel]="e.price" (ngModelChange)="patch({ price: $event })" name="price" /></label>
+        <label><span class="label">Was (optional)</span><input type="number" min="0" step="1" class="input" [ngModel]="e.originalPrice" (ngModelChange)="patch({ originalPrice: $event || null })" name="was" placeholder="Shows a markdown" /></label>
+      </div>
+      <p class="mt-2 text-xs text-neutral-500">Lowering the price notifies shoppers who have this item in their wishlist.</p>
+      <p class="label mt-5">Available stock by {{ e.product.optionLabel.toLowerCase() }}</p>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        @for (s of e.product.sizes; track s.label) {
+          <label class="rounded-xl border border-neutral-200 p-3"><span class="block text-xs font-medium text-neutral-600">{{ s.label }}</span><input type="number" min="0" step="1" class="input mt-1 py-1.5" [ngModel]="e.stock[s.label]" (ngModelChange)="setStock(s.label, $event)" [name]="'stock-' + s.label" /></label>
+        }
+      </div>
+      <label class="mt-5 flex items-center gap-2.5 text-sm"><input type="checkbox" class="size-4 rounded accent-ink" [ngModel]="e.paused" (ngModelChange)="patch({ paused: $event })" name="paused" /> Pause listing (hide it from shoppers)</label>
+      @if (e.error) {
+        <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ e.error }}</p>
+      }
+      <div class="mt-6 flex gap-3">
+        <button type="submit" class="btn-primary flex-1">Save changes</button>
+        <button type="button" (click)="editing.set(null)" class="btn-outline">Cancel</button>
+      </div>
+    </form>
+  </app-modal>
+}

@@ -1,0 +1,109 @@
+@if (order(); as o) {
+  <a routerLink="/account/orders" class="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-ink"><app-icon name="chevron-left" class="size-4" /> All orders</a>
+  <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="heading-display text-4xl">Order {{ o.id }}</h1>
+      <p class="mt-1 text-sm text-neutral-600">Placed {{ o.createdAt | date: "EEEE d MMMM y 'at' HH:mm" }}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <app-status-badge [status]="status()" />
+      @if (cancellable()) {
+        <button type="button" (click)="confirming.set(true)" class="btn-outline px-4 py-2 text-xs text-red-700">Cancel order</button>
+      }
+    </div>
+  </div>
+
+  <div class="mt-6"><app-pay-now [order]="o" /></div>
+
+  @if (o.cancelledAt) {
+    <p class="mt-6 flex items-start gap-2 rounded-2xl bg-neutral-100 p-4 text-sm"><app-icon name="info" class="size-5 shrink-0" /> This order was cancelled on {{ o.cancelledAt | date: 'd MMM y' }}. {{ o.payment.status === 'refunded' ? 'Your refund of ' : 'No payment was taken for ' }}<strong class="mx-1">{{ o.total | money }}</strong>{{ o.payment.status === 'refunded' ? 'is on its way (3–5 business days).' : 'this order.' }}</p>
+  }
+
+  <div class="mt-8 grid gap-6 xl:grid-cols-[1fr_320px]">
+    <div class="space-y-6">
+      @for (s of shipments(); track s.sellerId; let i = $index) {
+        <section class="rounded-2xl border border-neutral-200 p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs text-neutral-500">Shipment {{ i + 1 }} of {{ shipments().length }}</p>
+              <p class="font-semibold">From <a [routerLink]="['/sellers', s.sellerId]" class="hover:underline">{{ s.seller?.name ?? 'Seller' }}</a></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <app-status-badge [status]="s.status" />
+              <app-contact-seller [sellerId]="s.sellerId" [subject]="'Order ' + o.id" label="Contact seller" buttonClass="btn-ghost px-3 py-1.5 text-xs" />
+            </div>
+          </div>
+          <div class="mt-5">
+            <app-shipment-timeline [shipment]="s" [pickup]="o.delivery.id === 'pickup'" />
+          </div>
+          <ul class="mt-5 divide-y divide-neutral-100 border-t border-neutral-100">
+            @for (l of s.lines; track l.productId + l.size + l.color) {
+              <li class="flex items-center gap-4 py-3">
+                <a [routerLink]="['/products', l.productId]"><img [src]="l.image" [alt]="l.title" class="h-20 w-16 rounded-lg object-cover" /></a>
+                <div class="min-w-0 flex-1 text-sm">
+                  <a [routerLink]="['/products', l.productId]" class="font-medium hover:underline">{{ l.title }}</a>
+                  <p class="text-xs text-neutral-500">{{ l.brand }} · {{ l.optionLabel }}: {{ l.size }} · {{ l.color }} · Qty {{ l.qty }}</p>
+                </div>
+                <p class="text-sm font-semibold">{{ l.price * l.qty | money }}</p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <aside class="space-y-4">
+      <div class="rounded-2xl border border-neutral-200 p-5 text-sm">
+        <p class="font-semibold">Delivery</p>
+        <p class="mt-2">{{ o.address.fullName }} · {{ o.address.phone }}</p>
+        <p class="text-neutral-600">{{ o.address.street }}, {{ o.address.city }}, {{ o.address.region }}@if (o.address.gps) { · {{ o.address.gps }}}</p>
+        <p class="mt-3 text-neutral-600">{{ o.delivery.label }} · ETA {{ o.delivery.etaFrom | date: 'EEE d MMM' }}@if (o.delivery.etaFrom !== o.delivery.etaTo) { – {{ o.delivery.etaTo | date: 'EEE d MMM' }}}</p>
+      </div>
+      <div class="rounded-2xl border border-neutral-200 p-5 text-sm">
+        <div class="flex items-center justify-between"><p class="font-semibold">Payment</p><app-status-badge [payment]="o.payment.status" [method]="o.payment.method" /></div>
+        <p class="mt-2 text-neutral-600">{{ o.payment.summary }}</p>
+        <dl class="mt-4 space-y-2 border-t border-neutral-100 pt-4">
+          <div class="flex justify-between"><dt class="text-neutral-600">Subtotal</dt><dd>{{ o.subtotal | money }}</dd></div>
+          @if (o.discount) {
+            <div class="flex justify-between text-emerald-700"><dt>Promo ({{ o.promo }})</dt><dd>-{{ o.discount | money }}</dd></div>
+          }
+          <div class="flex justify-between"><dt class="text-neutral-600">Delivery</dt><dd>{{ o.delivery.price ? (o.delivery.price | money) : 'Free' }}</dd></div>
+          <div class="flex justify-between border-t border-neutral-100 pt-2 text-base font-semibold"><dt>Total</dt><dd>{{ o.total | money }}</dd></div>
+        </dl>
+      </div>
+      @if (cancellable()) {
+        <p class="rounded-2xl bg-paper p-4 text-xs text-neutral-600">You can cancel until a seller dispatches your items. After that, you can still return items within 14 days if they're not as described.</p>
+      }
+    </aside>
+  </div>
+
+  @if (confirming()) {
+    <app-modal label="Cancel order" (close)="confirming.set(false)">
+      <div class="p-6 sm:p-8">
+        <h2 class="text-xl font-semibold">Cancel order {{ o.id }}?</h2>
+        <p class="mt-2 text-sm text-neutral-600">
+          The items will be released back to the sellers.
+          {{ o.payment.status === 'paid' ? 'Your payment of ' + (o.total | money) + ' will be refunded within 3–5 business days.' : 'You have not been charged.' }}
+        </p>
+        <fieldset class="mt-5 space-y-2">
+          <legend class="label">Reason</legend>
+          @for (r of reasons; track r) {
+            <label class="flex cursor-pointer items-center gap-3 rounded-lg px-1 py-1.5 text-sm"><input type="radio" name="reason" [value]="r" [ngModel]="reason()" (ngModelChange)="reason.set($event)" class="size-4 accent-ink" /> {{ r }}</label>
+          }
+        </fieldset>
+        <div class="mt-6 flex gap-3">
+          <button type="button" (click)="confirmCancel()" class="btn flex-1 bg-red-700 text-white hover:bg-red-800">Cancel order</button>
+          <button type="button" (click)="confirming.set(false)" class="btn-outline flex-1">Keep order</button>
+        </div>
+      </div>
+    </app-modal>
+  }
+} @else if (!loaded()) {
+  <p class="p-12 text-center text-sm text-neutral-500" aria-busy="true">Loading your order…</p>
+} @else {
+  <div class="rounded-2xl bg-paper p-12 text-center">
+    <h1 class="text-xl font-semibold">Order not found</h1>
+    <p class="mt-2 text-sm text-neutral-600">It may belong to a different account.</p>
+    <a routerLink="/account/orders" class="btn-primary mt-5">Back to my orders</a>
+  </div>
+}

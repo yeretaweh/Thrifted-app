@@ -1,0 +1,40 @@
+# Local stack: PostgreSQL + API. Storefront still runs with `npm start` in the repo root.
+#   docker compose up --build
+#   docker compose exec api npm run db:seed:prod   # optional: categories, delivery options, demo shops and listings
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: taweh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: taweh
+    ports: ['5433:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U taweh']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ['3000:3000']
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://taweh:${POSTGRES_PASSWORD}@db:5432/taweh
+      API_PUBLIC_URL: http://localhost:3000
+      APP_PUBLIC_URL: http://localhost:4200
+      CORS_ORIGINS: http://localhost:4200
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      TOKEN_PEPPER: ${TOKEN_PEPPER:?set TOKEN_PEPPER}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:?set SANDBOX_WEBHOOK_SECRET}
+      MAIL_TRANSPORT: log
+      EXPOSE_DEV_EMAIL_PREVIEW: 'true'
+    volumes: ['uploads:/app/uploads']
+
+volumes:
+  pgdata:
+  uploads:

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.local-db/
+.test-db/
+uploads/
+*.log
+.test-db.json
+dist-seed/

@@ -1,0 +1,101 @@
+<div class="grid h-[calc(100vh-15rem)] min-h-[520px] overflow-hidden rounded-2xl border border-neutral-200 md:grid-cols-[320px_1fr]">
+  <!-- Conversation list -->
+  <aside class="flex min-h-0 flex-col border-neutral-200 md:border-r" [class.max-md:hidden]="id()">
+    <div class="border-b border-neutral-200 px-5 py-4">
+      <h2 class="font-semibold">Conversations</h2>
+      <p class="text-xs text-neutral-500">{{ messages.unread() ? messages.unread() + ' unread' : 'All caught up' }}</p>
+    </div>
+    <ul class="flex-1 overflow-y-auto">
+      @for (c of messages.mine(); track c.id) {
+        @let who = counterpart(c);
+        <li>
+          <a [routerLink]="[basePath(), c.id]" class="flex gap-3 border-b border-neutral-100 px-5 py-4 transition hover:bg-neutral-50" [class.bg-neutral-50]="c.id === id()">
+            <app-avatar [src]="who.avatar" [name]="who.name" class="size-10 text-sm" />
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center justify-between gap-2">
+                <span class="truncate text-sm" [class]="messages.isUnread(c) ? 'font-bold' : 'font-medium'">{{ who.name }}</span>
+                <span class="shrink-0 text-[11px] text-neutral-500">{{ messages.lastAt(c) | date: 'd MMM' }}</span>
+              </span>
+              <span class="block truncate text-xs text-neutral-500">{{ c.subject }}</span>
+              <span class="mt-0.5 flex items-center gap-2">
+                <span class="truncate text-xs" [class]="messages.isUnread(c) ? 'font-semibold text-ink' : 'text-neutral-600'">{{ preview(c) }}</span>
+                @if (messages.isUnread(c)) {
+                  <span class="size-2 shrink-0 rounded-full bg-brand-500" aria-label="Unread"></span>
+                }
+              </span>
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="px-6 py-14 text-center">
+          <app-icon name="chat" class="mx-auto size-9 text-neutral-300" />
+          <p class="mt-3 text-sm font-medium">No conversations yet</p>
+          <p class="mt-1 text-xs text-neutral-500">
+            @if (isSeller()) {
+              Buyer questions about your listings will appear here.
+            } @else {
+              Use “Message seller” on any product page to ask about fit, condition or delivery.
+            }
+          </p>
+          @if (!isSeller()) {
+            <a routerLink="/collections/trending" class="btn-outline mt-4 px-4 py-2 text-xs">Browse items</a>
+          }
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <!-- Thread -->
+  <section class="flex min-h-0 flex-col" [class.max-md:hidden]="!id()">
+    @if (active(); as c) {
+      @let who = counterpart(c);
+      @let p = product(c);
+      <header class="flex items-center gap-3 border-b border-neutral-200 px-5 py-3.5">
+        <button type="button" (click)="back()" class="-ml-2 rounded-full p-2 hover:bg-neutral-100 md:hidden" aria-label="Back to conversations"><app-icon name="chevron-left" class="size-5" /></button>
+        <app-avatar [src]="who.avatar" [name]="who.name" class="size-10 text-sm" />
+        <div class="min-w-0 flex-1">
+          <p class="truncate font-semibold">{{ who.name }}</p>
+          <p class="truncate text-xs text-neutral-500">{{ who.sub }}</p>
+        </div>
+        @if (!isSeller()) {
+          <a [routerLink]="['/sellers', c.sellerId]" class="btn-ghost hidden px-3 py-2 text-xs sm:inline-flex">View shop</a>
+        }
+      </header>
+      @if (p) {
+        <a [routerLink]="['/products', p.id]" class="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 px-5 py-2.5 text-sm hover:bg-neutral-100">
+          <img [src]="p.images[0].thumb" alt="" class="h-12 w-10 rounded-md object-cover" />
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ p.title }}</span><span class="text-xs text-neutral-500">{{ p.brand }} · {{ p.price | money }}</span></span>
+          <app-icon name="chevron-right" class="size-4 text-neutral-400" />
+        </a>
+      }
+      <div #scroller class="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+        @for (m of c.messages; track m.id; let i = $index) {
+          @if (i === 0 || (m.at | date: 'yMMdd') !== (c.messages[i - 1].at | date: 'yMMdd')) {
+            <p class="py-2 text-center text-[11px] font-medium tracking-wide text-neutral-400 uppercase">{{ m.at | date: 'EEEE d MMMM' }}</p>
+          }
+          <div class="flex" [class.justify-end]="isMine(m.from)">
+            <div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line" [class]="isMine(m.from) ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md bg-neutral-100'">
+              {{ m.body }}
+              <span class="mt-1 block text-right text-[10px]" [class]="isMine(m.from) ? 'text-white/60' : 'text-neutral-500'">{{ m.at | date: 'HH:mm' }}</span>
+            </div>
+          </div>
+        }
+      </div>
+      <form (submit)="$event.preventDefault(); send()" class="flex items-end gap-2 border-t border-neutral-200 p-3">
+        <label class="sr-only" for="reply">Message</label>
+        <textarea id="reply" rows="1" [ngModel]="draft()" (ngModelChange)="draft.set($event)" name="reply" (keydown)="onKeydown($event)" maxlength="2000" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)" class="input max-h-32 min-h-11 flex-1 resize-none py-2.5"></textarea>
+        <button type="submit" class="btn-primary size-11 shrink-0 p-0" [disabled]="!draft().trim()" aria-label="Send message"><app-icon name="send" class="size-5" /></button>
+      </form>
+    } @else if (notFound()) {
+      <div class="flex flex-1 flex-col items-center justify-center p-8 text-center">
+        <p class="font-semibold">Conversation not found</p>
+        <p class="mt-1 text-sm text-neutral-500">It may belong to another account.</p>
+      </div>
+    } @else {
+      <div class="flex flex-1 flex-col items-center justify-center p-8 text-center text-neutral-500">
+        <app-icon name="chat" class="size-12 text-neutral-300" />
+        <p class="mt-3 text-sm">Select a conversation to read and reply.</p>
+      </div>
+    }
+  </section>
+</div>
