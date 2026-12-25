@@ -1,82 +1,58 @@
-# Ecoms
+# Thrifted-app
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.3.
+Thrifted-app pairs an Angular storefront and Seller Studio with independently containerized NestJS microservices, isolated PostgreSQL databases, NATS JetStream event streaming, and Traefik v3 with automated HTTPS. Every seller gets a secure, custom-domain online store where core business domains like catalog, orders, and payments deploy, upgrade, and scale independently without touching a shared codebase or disrupting other stores—while buyers can browse curated thrift drops, filter live inventory, and check out securely with real-time stock updates.
 
-## Development server
+## Architecture
 
-To start a local development server, run:
+- **Edge Routing & Automated HTTPS (`backend/infra/traefik/`)**: Traefik v3 terminates TLS on port `443` (redirecting `80 -> 443`) using auto-renewed Let's Encrypt wildcard certificates (`*.thrifted.app` via DNS-01) for seller subdomains and per-host ACME certificates for custom seller domains. Incoming hosts resolve to a tenant context (`X-Seller-Id`, `X-Seller-Slug`) and route `/api/<domain>` requests to each seller's registered upstream.
+- **Independent Domain Services (`backend/services/`)**:
+  - `sellers` (port `3001`, `sellers_db`): Independent store management, custom domain lookup, and the per-seller business domain deployment registry (`catalog`, `orders`, `payments` with endpoint, version, and deployment state).
+  - `catalog` (port `3002`, `catalog_db`): Seller-scoped product catalog and inventory management, subscribed to `orders.order.placed` for idempotent stock decrements.
+  - `orders` (port `3003`, `orders_db`): Seller-scoped order creation and lookup, publishing `orders.order.placed` events over NATS JetStream.
+- **Shared Contracts (`backend/packages/contracts/`)**: TypeScript DTOs, tenant headers/guards (`X-Seller-Id`, `X-Seller-Slug`), and NATS JetStream stream/consumer helpers.
+- **Database Isolation & Async Messaging**: Each NestJS service owns an isolated PostgreSQL database (`sellers_db`, `catalog_db`, `orders_db`) strictly scoped by `seller_id`, communicating asynchronously over NATS JetStream with zero cross-domain table coupling.
+- **Storefront & Seller Studio (`src/`)**: Angular application featuring multi-store browsing, live search and filtering, quick-view item details, per-shop bag and checkout flow, and a Seller Studio for inspecting store inventory, orders, and deployed business domains.
+
+## Repository Structure
+
+```text
+Thrifted-app/
+├── src/                        # Angular storefront & Seller Studio
+├── public/                     # Static frontend assets
+├── backend/
+│   ├── packages/contracts/     # Shared TypeScript contracts, tenant guard, NATS helpers
+│   ├── services/
+│   │   ├── sellers/            # Store & domain deployment registry service (port 3001)
+│   │   ├── catalog/            # Seller-scoped products & inventory service (port 3002)
+│   │   └── orders/             # Seller-scoped orders service (port 3003)
+│   ├── infra/
+│   │   ├── postgres/           # Isolated per-domain database initialization
+│   │   └── traefik/            # Traefik v3 gateway & multi-tenant routing config
+│   └── docker-compose.yml      # Local multi-service stack (Traefik, Postgres, NATS, services)
+├── angular.json
+└── package.json
+```
+
+## Getting Started
+
+### Frontend (Angular)
 
 ```bash
-ng serve
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200` in your browser.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Backend (Docker Compose)
 
 ```bash
-ng generate component component-name
+cd backend
+docker compose up --build
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- API Gateway: `http://localhost`
+- Traefik Dashboard: `http://localhost:8080`
+- NATS Monitoring: `http://localhost:8222`
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-
-## Images / Assets
-
-- Place static images in the `public/images` folder (it is automatically served by the dev server).
-- Reference images in templates like: `<img src="/images/my-photo.png" alt="...">`.
-- When binding dynamically in components use `[src]="product.image"` where `product.image` contains the root path (for example `/images/dress.svg`).
-
-Example (in a product list template):
-
-```html
-<img [src]="product.image" alt="{{ product.title }}" class="w-32 h-32 object-contain" />
-```
-
-This project uses the `public` folder as the asset input (see `angular.json`).
-
-Manual verification:
-
-- Run `ng serve`.
-- Open `http://localhost:4200/` and go to `Products`.
-- Click `Add` on a product to add it to cart.
-- Open `Cart` to see items, change quantities with `+` / `-`, and remove items.
-- The header shows a badge with the cart count.
-
+See `backend/README.md` for service endpoints and sample `curl` requests.
