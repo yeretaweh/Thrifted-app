@@ -1,5 +1,196 @@
-<app-header></app-header>
+<div class="shell" [style.--accent]="shop.persona().accent" [style.--accent-soft]="shop.persona().accentSoft">
+  <div class="ticker">
+    <div class="ticker-track">
+      @for (copy of [0, 1]; track copy) {
+        <span>Independent sellers, each running their own store</span><i>·</i>
+        <span>Catalog, orders and payments deployed per shop</span><i>·</i>
+        <span>Second-hand pieces with a first-hand story</span><i>·</i>
+        <span>Found, mended, photographed in daylight</span><i>·</i>
+      }
+    </div>
+  </div>
 
-<main class="min-h-screen bg-white">
-  <router-outlet></router-outlet>
-</main>
+  <header class="topbar glass">
+    <a routerLink="/" class="brand" aria-label="Thrifted home">
+      <span class="brand-mark">t</span>
+      <span class="brand-name">Thrifted</span>
+    </a>
+
+    <div class="store-switch">
+      <button type="button" class="store-switch-btn" (click)="shop.switcherOpen.set(!shop.switcherOpen())"
+        [attr.aria-expanded]="shop.switcherOpen()" aria-haspopup="menu">
+        <span class="shop-avatar sm" aria-hidden="true">{{ shop.activeStore()?.name?.charAt(0) ?? '·' }}</span>
+        <span class="store-switch-text">
+          <strong>{{ shop.activeStore()?.name ?? 'Choose a shop' }}</strong>
+          @if (shop.activeStore(); as s) { <small class="mono">{{ hostFor(s) }}</small> }
+        </span>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" [class.flip]="shop.switcherOpen()"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+
+      @if (shop.switcherOpen()) {
+        <div class="switch-scrim" (click)="shop.switcherOpen.set(false)"></div>
+        <div class="switch-menu glass" role="menu" aria-label="Independent shops">
+          <p class="switch-head eyebrow">Independent shops</p>
+          @for (s of shop.stores(); track s.id) {
+            <button type="button" role="menuitemradio" [attr.aria-checked]="shop.activeStore()?.id === s.id"
+              class="switch-item" [class.active]="shop.activeStore()?.id === s.id" (click)="shop.selectStore(s.slug)">
+              <span class="shop-avatar sm" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+              <span class="shop-chip-text"><strong>{{ s.name }}</strong><small class="mono">{{ hostFor(s) }}</small></span>
+              <span class="shop-chip-domains" aria-hidden="true">
+                @for (d of s.domains; track d.domain) { <i [class.on]="d.deployed && d.enabled" [class.off]="!d.enabled"></i> }
+              </span>
+            </button>
+          }
+          <a routerLink="/studio" class="switch-foot" (click)="shop.switcherOpen.set(false)">See how each shop runs its domains →</a>
+        </div>
+      }
+    </div>
+
+    @if (shop.activeStore(); as store) {
+      <div class="domain-pills" aria-label="Business domain status for this shop">
+        @for (d of store.domains; track d.domain) {
+          <span class="pill" [class.pill-live]="domainState(d) === 'live'" [class.pill-off]="domainState(d) === 'off'" [title]="domainLabel(d)">
+            <span class="pill-dot"></span>{{ d.domain }}
+          </span>
+        }
+      </div>
+    }
+
+    <nav class="nav" aria-label="Primary">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Storefront</a>
+      <a routerLink="/studio" routerLinkActive="active">Seller Studio</a>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" class="bag-btn" (click)="openBag()" [attr.aria-label]="'Open bag, ' + shop.bagCount() + ' items'">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M6 8h12l1 13H5L6 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span class="bag-label">Bag</span>
+        <b class="bag-count" [class.zero]="shop.bagCount() === 0">{{ shop.bagCount() }}</b>
+      </button>
+    </div>
+  </header>
+
+  @if (shop.error(); as err) {
+    <div class="banner" role="alert">{{ err }}</div>
+  }
+
+  <main>
+    <router-outlet />
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <span class="brand-mark">t</span>
+      <div>
+        <strong>Thrifted</strong>
+        <p class="muted small">A home for independent second-hand shops.</p>
+      </div>
+    </div>
+    <p class="muted small footer-note">Independent shops, each with its own address and its own way of doing things.</p>
+    <div class="footer-links">
+      <a routerLink="/">Storefront</a>
+      <a routerLink="/studio">Seller Studio</a>
+    </div>
+  </footer>
+</div>
+
+@if (shop.quickView(); as p) {
+  <div class="scrim" (click)="shop.quickViewId.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="p.name">
+    <button type="button" class="drawer-close" (click)="shop.quickViewId.set(null)" aria-label="Close quick view">✕</button>
+    <div class="drawer-art">
+      <app-product-art [name]="p.name" [image]="lookFor(p).image" [motif]="lookFor(p).motif" [palette]="lookFor(p).palette" />
+      <span class="tag">{{ lookFor(p).condition }}</span>
+    </div>
+    <div class="drawer-body">
+      <p class="eyebrow">{{ lookFor(p).category }} · {{ shop.activeStore()?.name }}</p>
+      <h2 class="display-sm">{{ p.name }}</h2>
+      <p class="price big">{{ money(p.priceCents, p.currency) }}</p>
+      <p class="story">{{ p.description ?? 'No description yet. Ask the shop for details.' }}</p>
+
+      <div class="note">
+        <span class="note-mark" aria-hidden="true">“</span>
+        <p><strong>Condition notes.</strong> Listed as <em>{{ lookFor(p).condition.toLowerCase() }}</em> by {{ shop.activeStore()?.name }}. {{ shop.persona().tagline }}</p>
+      </div>
+
+      <dl class="specs">
+        <div><dt>Size</dt><dd>{{ sizeFor(p) }}</dd></div>
+        <div><dt>Stock</dt><dd>{{ p.stock > 0 ? p.stock + ' available' : 'Sold out' }}</dd></div>
+        <div><dt>SKU</dt><dd class="mono">{{ p.sku ?? '—' }}</dd></div>
+        <div><dt>In your bag</dt><dd>{{ shop.quantityInBag(p.id) }}</dd></div>
+      </dl>
+
+      @if (shop.activeStore(); as s) {
+        <div class="provenance">
+          <span class="shop-avatar sm" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+          <div>
+            <strong>{{ s.name }}</strong>
+            <small class="mono muted">{{ hostFor(s) }} · {{ shop.persona().city }}</small>
+          </div>
+        </div>
+      }
+
+      <button type="button" class="btn btn-primary full" [disabled]="p.stock <= shop.quantityInBag(p.id)" (click)="addFromQuickView()">
+        {{ p.stock <= 0 ? 'Sold out' : p.stock <= shop.quantityInBag(p.id) ? 'All in your bag' : 'Add to bag' }}
+      </button>
+    </div>
+  </aside>
+}
+
+@if (shop.bagOpen()) {
+  <div class="scrim" (click)="shop.bagOpen.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag">
+    <button type="button" class="drawer-close" (click)="shop.bagOpen.set(false)" aria-label="Close bag">✕</button>
+    <div class="drawer-body bag">
+        @if (confirmation(); as order) {
+          <div class="confirm">
+            <span class="confirm-mark" aria-hidden="true">✓</span>
+            <p class="eyebrow">Order placed</p>
+            <h2 class="display-sm">Thank you.</h2>
+            <p class="story">{{ shop.activeStore()?.name }} has your order <strong class="mono">#{{ order.id.slice(0, 8) }}</strong> and will pack it by hand.</p>
+            <p class="price big">{{ money(order.totalCents, order.currency) }}</p>
+            <button type="button" class="btn btn-primary full" (click)="shop.bagOpen.set(false)">Keep browsing</button>
+          </div>
+        } @else {
+        <p class="eyebrow">Your bag · {{ shop.activeStore()?.name }}</p>
+        <h2 class="display-sm">{{ shop.bagCount() }} {{ shop.bagCount() === 1 ? 'piece' : 'pieces' }}</h2>
+
+        @if (shop.bagLines().length === 0) {
+          <div class="empty">
+            <p>Your bag is empty. Find something with a story.</p>
+            <button type="button" class="btn btn-ghost" (click)="shop.bagOpen.set(false)">Keep browsing</button>
+          </div>
+        } @else {
+          <ul class="bag-lines">
+            @for (l of shop.bagLines(); track l.productId) {
+              <li>
+                <span class="bag-art"><app-product-art [name]="l.product.name" [image]="lookFor(l.product).image" [motif]="lookFor(l.product).motif" [palette]="lookFor(l.product).palette" /></span>
+                <div class="bag-text">
+                  <strong>{{ l.product.name }}</strong>
+                  <small class="muted">{{ money(l.product.priceCents, l.product.currency) }} · size {{ sizeFor(l.product) }} · {{ l.product.stock }} in stock</small>
+                  <div class="stepper sm">
+                    <button type="button" (click)="shop.setQuantity(l.productId, l.quantity - 1)" aria-label="Decrease quantity">−</button>
+                    <span>{{ l.quantity }}</span>
+                    <button type="button" (click)="shop.setQuantity(l.productId, l.quantity + 1)" [disabled]="l.quantity >= l.product.stock" aria-label="Increase quantity">+</button>
+                  </div>
+                </div>
+                <button type="button" class="link-btn" (click)="shop.setQuantity(l.productId, 0)">Remove</button>
+              </li>
+            }
+          </ul>
+
+          <div class="bag-total"><span>Total</span><strong>{{ money(shop.bagTotal(), shop.bagLines()[0].product.currency) }}</strong></div>
+
+          <form class="checkout" (ngSubmit)="placeOrder()">
+            <label class="field">
+              <span>Email for your receipt <em class="muted">optional</em></span>
+              <input type="email" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" placeholder="you@example.com" autocomplete="email" />
+            </label>
+            @if (checkoutError(); as err) { <p class="form-error" role="alert">{{ err }}</p> }
+            <button type="submit" class="btn btn-primary full" [disabled]="placing()">{{ placing() ? 'Placing order…' : 'Place order with ' + shop.activeStore()?.name }}</button>
+          </form>
+        }
+        }
+    </div>
+  </aside>
+}

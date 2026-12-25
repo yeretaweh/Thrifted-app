@@ -1,0 +1,139 @@
+<div class="studio">
+  <header class="studio-intro">
+    <div>
+      <p class="eyebrow">Seller Studio</p>
+      <h1 class="display">Run your shop like it's yours.</h1>
+      <p class="lede">Every seller on Thrifted operates an independent store, with its own address and its own catalog, orders and payments.</p>
+    </div>
+    <a routerLink="/" class="btn btn-ghost">← Back to the storefront</a>
+  </header>
+
+  <div class="studio-layout">
+    <aside class="studio-side panel">
+      <p class="eyebrow">Your shops</p>
+      <div class="studio-stores">
+        @for (s of shop.stores(); track s.id) {
+          <button type="button" class="studio-store" [class.active]="shop.activeStore()?.id === s.id" (click)="shop.selectStore(s.slug)">
+            <span class="shop-avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+            <span class="shop-chip-text">
+              <strong>{{ s.name }}</strong>
+              <small class="mono">{{ hostFor(s) }}</small>
+            </span>
+          </button>
+        }
+      </div>
+      <p class="muted small side-note">{{ shop.stores().length }} independent shops on Thrifted, each run by the people who found the pieces.</p>
+    </aside>
+
+    <section class="studio-main">
+      @if (shop.activeStore(); as store) {
+        <header class="studio-head panel">
+          <div>
+            <p class="eyebrow">{{ shop.persona().city }} · since {{ shop.persona().since }}</p>
+            <h2 class="display-sm">{{ store.name }}</h2>
+            <p class="story small">{{ shop.persona().story }}</p>
+            <span class="domain-badge"><span class="mono">{{ hostFor(store) }}</span></span>
+          </div>
+          <div class="stats">
+            <div><strong>{{ shop.products().length }}</strong><span>products</span></div>
+            <div><strong>{{ deployedCount() }}/3</strong><span>domains deployed</span></div>
+            <div><strong>{{ shop.orders().length }}</strong><span>orders</span></div>
+            <div><strong>{{ money(revenue(), shop.products()[0]?.currency ?? 'USD') }}</strong><span>order value</span></div>
+          </div>
+        </header>
+
+        <div class="panel-head">
+          <div>
+            <h3 class="h3">Business domains</h3>
+            <p class="muted small">Each domain is deployed, versioned and hosted independently by this seller. Tap a card for details.</p>
+          </div>
+        </div>
+
+        <div class="domain-grid">
+          @for (d of store.domains; track d.domain) {
+            <article class="domain-card panel" [class.open]="selectedDomain() === d.domain" [class.is-off]="!d.enabled">
+              <button type="button" class="domain-card-btn" (click)="toggle(d.domain)" [attr.aria-expanded]="selectedDomain() === d.domain">
+                <div class="domain-card-top">
+                  <span class="domain-icon mono" aria-hidden="true">{{ d.domain.slice(0, 2) }}</span>
+                  <span class="pill" [class.pill-live]="state(d) === 'live'" [class.pill-off]="state(d) === 'off'">
+                    <span class="pill-dot"></span>{{ stateLabel(d) }}
+                  </span>
+                </div>
+                <h4 class="h3">{{ domainCopy[d.domain].title }}</h4>
+                <p class="muted small">{{ domainCopy[d.domain].blurb }}</p>
+                <div class="domain-meta mono">
+                  <span>{{ d.version ? 'v' + d.version : 'no version' }}</span>
+                  <span>{{ d.enabled ? 'enabled' : 'disabled' }}</span>
+                </div>
+              </button>
+              @if (selectedDomain() === d.domain) {
+                <dl class="specs compact">
+                  <div><dt>Endpoint</dt><dd class="mono">{{ d.endpoint ?? 'Not set' }}</dd></div>
+                  <div><dt>Updated</dt><dd>{{ when(d.updatedAt) }}</dd></div>
+                </dl>
+              }
+            </article>
+          }
+        </div>
+
+        <div class="studio-columns">
+          <section class="panel studio-panel">
+            <div class="panel-head">
+              <h3 class="h3">Inventory</h3>
+              <span class="muted small">{{ inventory().length }} pieces</span>
+            </div>
+            @if (inventory().length === 0) {
+              <p class="muted small">No pieces listed yet.</p>
+            } @else {
+              <ul class="inv-list">
+                @for (p of inventory(); track p.id) {
+                  <li>
+                    <span class="inv-art"><app-product-art [name]="p.name" [image]="lookFor(p).image" [motif]="lookFor(p).motif" [palette]="lookFor(p).palette" /></span>
+                    <span class="inv-text">
+                      <strong>{{ p.name }}</strong>
+                      <small class="muted mono">{{ p.sku ?? lookFor(p).category }}</small>
+                    </span>
+                    <span class="inv-stock" [class.low]="p.stock > 0 && p.stock <= 2" [class.out]="p.stock <= 0">{{ p.stock }} · {{ stockLabel(p.stock) }}</span>
+                    <span class="price">{{ money(p.priceCents, p.currency) }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="panel studio-panel">
+            <div class="panel-head">
+              <h3 class="h3">Recent orders</h3>
+              <span class="muted small">{{ shop.orders().length }} total</span>
+            </div>
+            @if (recentOrders().length === 0) {
+              <p class="muted small">No orders yet. New orders from this shop's storefront will show up here.</p>
+            } @else {
+              <ul class="order-list">
+                @for (o of recentOrders(); track o.id) {
+                  <li>
+                    <div class="order-top">
+                      <strong class="mono">#{{ o.id.slice(0, 8) }}</strong>
+                      <span class="status" [class.done]="o.status === 'fulfilled'">{{ o.status }}</span>
+                      <span class="price">{{ money(o.totalCents, o.currency) }}</span>
+                    </div>
+                    <small class="muted">{{ o.customerEmail ?? 'Guest' }} · {{ when(o.createdAt) }}</small>
+                    <ul class="order-items">
+                      @for (i of o.items; track i.productId) {
+                        <li><span>{{ i.quantity }} × {{ productName(i.productId) }}</span></li>
+                      }
+                    </ul>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+      } @else if (!shop.loading()) {
+        <div class="empty panel"><p>No shops yet.</p></div>
+      } @else {
+        <p class="muted">Loading Seller Studio…</p>
+      }
+    </section>
+  </div>
+</div>

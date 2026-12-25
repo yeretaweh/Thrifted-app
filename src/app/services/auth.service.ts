@@ -28,16 +28,12 @@ export class AuthService {
   }
 
   register(name: string, email: string, password: string): User {
-    // In a real app, call backend. Here we just store locally.
     const user: User = { name, email };
     this.writeUser(user);
-    // Optionally store a simple password hash or token if needed.
     return user;
   }
 
   login(email: string, password: string): User | null {
-    // For demo: accept any password if a user with same email exists in storage,
-    // or create a new one with the email and empty name.
     let current = this.readUser();
     if (!current || current.email !== email) {
       current = { name: email.split('@')[0], email };

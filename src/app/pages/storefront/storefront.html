@@ -1,0 +1,168 @@
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">
+      <span class="dot"></span>
+      Independent shop · {{ shop.persona().city }} · since {{ shop.persona().since }}
+    </p>
+    @if (shop.activeStore(); as store) {
+      <h1 class="display">{{ store.name }}</h1>
+      <p class="lede">{{ shop.persona().tagline }}</p>
+      <p class="story">{{ shop.persona().story }}</p>
+      <div class="hero-actions">
+        <a href="#drops" class="btn btn-primary">Shop the latest drop</a>
+        <a routerLink="/studio" class="btn btn-ghost">How this shop runs</a>
+      </div>
+      <div class="hero-meta">
+        <span class="domain-badge" title="This shop's own address">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          {{ hostFor(store) }}
+        </span>
+        @for (d of store.domains; track d.domain) {
+          <span class="pill" [class.pill-live]="d.deployed && d.enabled" [class.pill-off]="!d.enabled">
+            <span class="pill-dot"></span>{{ d.domain }}@if (d.version) { <em>v{{ d.version }}</em> }
+          </span>
+        }
+      </div>
+    } @else if (!shop.loading()) {
+      <h1 class="display">No shops yet</h1>
+      <p class="lede">No independent stores are registered yet.</p>
+      <a routerLink="/studio" class="btn btn-primary">Create a shop</a>
+    } @else {
+      <h1 class="display">Finding the shops…</h1>
+    }
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="hero-photo">
+      <img src="images/hero.jpeg" alt="" />
+    </div>
+    @for (p of heroPieces(); track p.id; let i = $index) {
+      <button type="button" class="hero-card" [class]="'hero-card hero-card-' + i" (click)="open(p)">
+        <span class="hero-card-art"><app-product-art [name]="p.name" [image]="lookFor(p).image" [motif]="lookFor(p).motif" [palette]="lookFor(p).palette" /></span>
+        <span class="hero-card-name">{{ p.name }}</span>
+        <span class="hero-card-price">{{ money(p.priceCents, p.currency) }}</span>
+      </button>
+    }
+    <div class="telemetry glass">
+      <div><strong>{{ shop.products().length }}</strong><span>pieces listed</span></div>
+      <div><strong>{{ piecesInStock() }}</strong><span>in stock now</span></div>
+      <div><strong>{{ deployedCount() }}/3</strong><span>domains deployed</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="switcher" aria-label="Independent shops">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Browse independent shops</p>
+      <h2 class="h2">Every seller runs their own store</h2>
+    </div>
+    <p class="muted small">Each shop keeps its own catalog, orders and payments — switch between them like walking down a street of boutiques.</p>
+  </div>
+  <div class="shop-rail">
+    @for (s of shop.stores(); track s.id) {
+      <button type="button" class="shop-chip" [class.active]="shop.activeStore()?.id === s.id" (click)="choose(s.slug)">
+        <span class="shop-avatar">{{ s.name.charAt(0) }}</span>
+        <span class="shop-chip-text">
+          <strong>{{ s.name }}</strong>
+          <small>{{ hostFor(s) }}</small>
+        </span>
+        <span class="shop-chip-domains">
+          @for (d of s.domains; track d.domain) {
+            <i [class.on]="d.deployed && d.enabled" [title]="d.domain"></i>
+          }
+        </span>
+      </button>
+    }
+  </div>
+</section>
+
+<section id="drops" class="drops">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Curated drop</p>
+      <h2 class="h2">{{ filtered().length }} {{ filtered().length === 1 ? 'piece' : 'pieces' }} from {{ shop.activeStore()?.name ?? 'this shop' }}</h2>
+    </div>
+  </div>
+
+  <div class="filters glass">
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search pieces, fabrics, SKUs…" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Search products" />
+    </label>
+    <div class="chips" role="group" aria-label="Category">
+      @for (c of categories(); track c) {
+        <button type="button" class="chip" [class.active]="category() === c" (click)="category.set(c)">{{ c === 'all' ? 'All categories' : c }}</button>
+      }
+    </div>
+    <div class="chips chips-avail" role="group" aria-label="Availability">
+      @for (a of availabilityOptions; track a.key) {
+        <button type="button" class="chip chip-quiet" [class.active]="availability() === a.key" (click)="availability.set(a.key)">{{ a.label }}</button>
+      }
+    </div>
+    <div class="selects">
+      <label>
+        <span>Condition</span>
+        <select [ngModel]="condition()" (ngModelChange)="condition.set($event)">
+          @for (c of conditions(); track c) {
+            <option [value]="c">{{ c === 'all' ? 'Any condition' : c }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Sort</span>
+        <select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+          <option value="newest">Newest</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (shop.productsLoading()) {
+    <div class="grid">
+      @for (n of [1, 2, 3, 4]; track n) { <div class="card skeleton"></div> }
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty">
+      <p>Nothing matches that combination.</p>
+      <button type="button" class="btn btn-ghost" (click)="resetFilters()">Clear filters</button>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (p of filtered(); track p.id) {
+        <article class="card" [class.sold]="p.stock <= 0">
+          <button type="button" class="card-art" (click)="open(p)" [attr.aria-label]="'View ' + p.name">
+            <app-product-art [name]="p.name" [image]="lookFor(p).image" [motif]="lookFor(p).motif" [palette]="lookFor(p).palette" />
+            <span class="tag">{{ lookFor(p).condition }}</span>
+            <span class="size-badge">{{ sizeFor(p) }}</span>
+            <span class="stock" [class.low]="p.stock > 0 && p.stock <= 2" [class.out]="p.stock <= 0">{{ stockLabel(p) }}</span>
+          </button>
+          <div class="card-body">
+            <p class="card-cat">{{ lookFor(p).category }}@if (p.sku) { <span> · {{ p.sku }}</span> }</p>
+            <h3 class="card-title"><button type="button" (click)="open(p)">{{ p.name }}</button></h3>
+            <div class="card-foot">
+              <span class="price">{{ money(p.priceCents, p.currency) }}</span>
+              <button type="button" class="btn btn-small" [class.btn-done]="added() === p.id" [disabled]="!canAdd(p)" (click)="add(p)">
+                @if (p.stock <= 0) { Sold out } @else if (added() === p.id) { Added ✓ } @else if (!canAdd(p)) { In bag } @else { Add to bag }
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<section class="promise">
+  <div>
+    <p class="eyebrow">How Thrifted works</p>
+    <h2 class="h2">Small shops, fully their own.</h2>
+  </div>
+  <div class="promise-grid">
+    <article><span>01</span><h3>Independent storefronts</h3><p>Every seller gets a slug, a subdomain like <code>shop.thrifted.localhost</code>, or their own custom domain.</p></article>
+    <article><span>02</span><h3>Their own business domains</h3><p>Catalog, orders and payments can be deployed and versioned by each seller, on their own endpoints.</p></article>
+    <article><span>03</span><h3>Stock that keeps up</h3><p>When an order is placed, the catalog hears about it and updates stock — no shared tables, no tight coupling.</p></article>
+  </div>
+</section>
