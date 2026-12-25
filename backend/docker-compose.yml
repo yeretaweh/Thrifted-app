@@ -1,0 +1,94 @@
+name: thrifted-backend
+
+services:
+  traefik:
+    image: traefik:v3.3
+    command: ["--configFile=/etc/traefik/traefik.yml"]
+    ports:
+      - "80:80"
+      - "8080:8080" # dashboard (local only)
+    volumes:
+      - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./infra/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    depends_on:
+      - sellers-service
+      - catalog-service
+      - orders-service
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-thrifted}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-thrifted}
+      POSTGRES_DB: ${POSTGRES_DB:-thrifted}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-thrifted} -d $${POSTGRES_DB:-thrifted}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats-data:/data
+
+  sellers-service:
+    build:
+      context: .
+      dockerfile: services/sellers/Dockerfile
+    environment:
+      PORT: "3001"
+      SELLERS_DATABASE_URL: postgres://${POSTGRES_USER:-thrifted}:${POSTGRES_PASSWORD:-thrifted}@postgres:5432/sellers_db
+      NATS_URL: nats://nats:4222
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog/Dockerfile
+    environment:
+      PORT: "3002"
+      CATALOG_DATABASE_URL: postgres://${POSTGRES_USER:-thrifted}:${POSTGRES_PASSWORD:-thrifted}@postgres:5432/catalog_db
+      NATS_URL: nats://nats:4222
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+
+  orders-service:
+    build:
+      context: .
+      dockerfile: services/orders/Dockerfile
+    environment:
+      PORT: "3003"
+      ORDERS_DATABASE_URL: postgres://${POSTGRES_USER:-thrifted}:${POSTGRES_PASSWORD:-thrifted}@postgres:5432/orders_db
+      NATS_URL: nats://nats:4222
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+
+volumes:
+  postgres-data:
+  nats-data:

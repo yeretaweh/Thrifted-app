@@ -1,0 +1,72 @@
+# Traefik v3 dynamic routing.
+#
+# Every API route is matched by path prefix, so the same routes work on:
+#   - the platform host            http://localhost/...
+#   - a seller subdomain           http://<seller-slug>.thrifted.localhost/...
+#   - a seller custom domain       http://shop.example.com/...
+# Traefik forwards the original Host header (passHostHeader), so downstream
+# services or future middleware can resolve the seller from the host.
+http:
+  routers:
+    sellers:
+      rule: "PathPrefix(`/api/sellers`)"
+      entryPoints: [web]
+      middlewares: [strip-api, tenant-headers]
+      service: sellers
+
+    catalog:
+      rule: "PathPrefix(`/api/catalog`)"
+      entryPoints: [web]
+      middlewares: [strip-api-catalog, tenant-headers]
+      service: catalog
+
+    orders:
+      rule: "PathPrefix(`/api/orders`)"
+      entryPoints: [web]
+      middlewares: [strip-api-orders, tenant-headers]
+      service: orders
+
+    # Seller storefront subdomains: <slug>.thrifted.localhost (Traefik v3 Go regexp syntax).
+    # Non-API paths on a seller subdomain fall through to the sellers domain.
+    seller-subdomains:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.thrifted\\.localhost$`) && !PathPrefix(`/api`)"
+      entryPoints: [web]
+      middlewares: [tenant-headers]
+      service: sellers
+      priority: 1
+
+  middlewares:
+    # /api/sellers/...  -> /sellers/...
+    strip-api:
+      stripPrefix:
+        prefixes: ["/api"]
+    # /api/catalog/...  -> /...   (catalog serves /products and /health)
+    strip-api-catalog:
+      stripPrefix:
+        prefixes: ["/api/catalog"]
+    # /api/orders  -> /orders ; /api/orders/<id> -> /orders/<id> ; /api/orders/health -> /health
+    strip-api-orders:
+      stripPrefix:
+        prefixes: ["/api"]
+    # Pass tenant + host headers through untouched (no header is removed).
+    tenant-headers:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: "http"
+
+  services:
+    sellers:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://sellers-service:3001"
+    catalog:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://catalog-service:3002"
+    orders:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://orders-service:3003"

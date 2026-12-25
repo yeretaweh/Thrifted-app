@@ -1,0 +1,21 @@
+{
+  "name": "thrifted-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Microservice-ready backend for Thrifted-app (NestJS + Traefik + PostgreSQL + NATS JetStream)",
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspace @thrifted/contracts && npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "start:sellers": "npm run start --workspace @thrifted/sellers-service",
+    "start:catalog": "npm run start --workspace @thrifted/catalog-service",
+    "start:orders": "npm run start --workspace @thrifted/orders-service"
+  }
+}
